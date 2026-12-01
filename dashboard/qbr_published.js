@@ -23,15 +23,16 @@ window.HFC_QBR_PUBLISHED = {
     dodge: { dodge_total: [null, 2.1, null], dodge_res: [null, null, null], dodge_non: [null, 2.8, null] },
     banner: "Global positive outlook for Europe, USA non-residential outlook boosted amid strong data centre activity, China res. under pressure",
     // EMEA: market 2025 and 2026 forecast (residential¹ + commercial², Oxford Economics levels of 27 Jun 2026);
+    // m1Deck / a1Deck = 2025 market and arrow as presented in the Q3 deck, shown as is (static, no brackets) on the next report;
     // m2Deck = 2026 market forecast as presented in the Q3 deck, shown in brackets on the next report
     em: {
-      Germany: { m2Deck: 1.3, m1: -4.05, m2: 1.34, a1: "down", a2: "up" },
-      France: { m2Deck: 1.3, m1: -0.41, m2: 1.47, a1: "flat", a2: "up" },
-      Netherlands: { m2Deck: 2.6, m1: 0.67, m2: 2.58, a1: "up", a2: "up" },
-      "United Kingdom": { m2Deck: 1.8, m1: -1.32, m2: 0.63, a1: "down", a2: "up" },
-      Belgium: { m2Deck: 0.5, m1: -0.28, m2: -0.4, a1: "flat", a2: "flat" },
-      Poland: { m2Deck: 6.1, m1: -1.51, m2: 5.42, a1: "down", a2: "up" },
-      Nordics: { m2Deck: 1.2, m2DeckApprox: true, m1: -2.52, m2: 1.52, a1: "down", a2: "up" }
+      Germany: { m1Deck: -3.6, a1Deck: "down", m2Deck: 1.3, m1: -4.05, m2: 1.34, a1: "down", a2: "up" },
+      France: { m1Deck: -0.4, a1Deck: "flat", m2Deck: 1.3, m1: -0.41, m2: 1.47, a1: "flat", a2: "up" },
+      Netherlands: { m1Deck: 0.7, a1Deck: "up", m2Deck: 2.6, m1: 0.67, m2: 2.58, a1: "up", a2: "up" },
+      "United Kingdom": { m1Deck: 0.8, a1Deck: "up", m2Deck: 1.8, m1: -1.32, m2: 0.63, a1: "down", a2: "up" },
+      Belgium: { m1Deck: 0.8, a1Deck: "up", m2Deck: 0.5, m1: -0.28, m2: -0.4, a1: "flat", a2: "flat" },
+      Poland: { m1Deck: 1.1, a1Deck: "up", m2Deck: 6.1, m1: -1.51, m2: 5.42, a1: "down", a2: "up" },
+      Nordics: { m1Deck: 1.7, a1Deck: "down", m1DeckApprox: true, m2Deck: 1.2, m2DeckApprox: true, m1: -2.52, m2: 1.52, a1: "down", a2: "up" }
     },
     comments: {
       Germany: "Heating equipment rebounding strongly (+16.7% Q1’26), led by heat pumps (+34.7%), supporting hydronic demand",

@@ -1825,6 +1825,13 @@ sup { font-size: .7em; line-height: 0; }
       if (prevPub && prevPub.em && prevPub.em[name]) { const e = prevPub.em[name]; pv = e.m2Deck !== undefined ? [e.m1, e.m2Deck, e.approx, e.m2DeckApprox] : [e.m1, e.m2, e.approx, e.approx]; }
       else if (prevOe && prevOe.id !== oe.id && has(prevOe, l)) { const g = y => growth(tot(prevOe, l, y), tot(prevOe, l, y - 1)); pv = [g(Y - 1), g(Y), false, false]; }
       ["m1", "m2"].forEach((k, i) => { V[`em:${name}:${k}p`] = { text: pv && pv[i] !== null && pv[i] !== undefined ? "(" + fmtEm(pv[i], pv[2 + i]) + ")" : "", kind: "prev" }; });
+      // 2025 is closed: the figure and arrow as presented in the last QBR deck, static, without brackets
+      const ed = prevPub && prevPub.em ? prevPub.em[name] : null;
+      if (ed && ed.m1Deck !== undefined) {
+        V[`em:${name}:m1`] = { text: fmtEm(ed.m1Deck, ed.m1DeckApprox), kind: "plain" };
+        V[`em:${name}:m1p`] = { text: "", kind: "prev" };
+        if (ed.a1Deck) arrows[`${name}:m1`] = ed.a1Deck;
+      }
     });
     emManual(q, V, arrows);
     // macroeconomic indicators
