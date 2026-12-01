@@ -582,8 +582,8 @@ def build_macro_slide():
             f'<p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r>{rpr(1600, False, "FFFFFF")}<a:t>building</a:t></a:r></a:p></p:txBody></p:sp>')
 
     # table: label, source, market view ’Y | vs. last QBR | ’Y-’Y+4 | vs. last QBR, Aalberts organic growth forecast ’Y
-    COLS = [2150000, 900000, 860000, 620000, 860000, 620000, 1100000]
-    X0, Y0, HH1, HH2, RH = 650000, 880000, 720000, 420000, 205000
+    COLS = [1950000, 1100000, 860000, 620000, 860000, 620000, 1100000]
+    X0, Y0, HH1, HH2, RH = 650000, 880000, 560000, 420000, 205000
     GREY = '<a:solidFill><a:srgbClr val="F2F2F2"/></a:solidFill>'
     NONE = "<a:noFill/>"
     LINE_W = '<a:lnB w="38100"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:lnB>'
@@ -626,8 +626,8 @@ def build_macro_slide():
     ypv = 0      # the background renderer draws each white group line a little taller: preview boxes follow it
     # header: "market view" across its four columns, then the years; Aalberts column titled with the year
     rows_xml.append(f'<a:tr h="{HH1}">' + cell([], NONE) + cell(hb("source"), NONE, anchor="b")
-                    + cell(hb("market view"), NONE, "ctr", line="d", anchor="b", span=4) + merged * 3
-                    + cell(hb("Aalberts organic growth forecast"), NONE, "ctr", anchor="b") + "</a:tr>")
+                    + cell(hb("market view"), NONE, "ctr", anchor="b", span=4) + merged * 3
+                    + cell([("Aalberts organic growth forecast", rpr(900, True, DARK))], NONE, "ctr", anchor="b") + "</a:tr>")
     y += HH1
     sub = lambda t: [(t, rpr(1000, True, DARK))]
     # "vs. last QBR" on two lines, the years on one: row 2 is sized for two lines
@@ -689,7 +689,7 @@ def build_macro_slide():
         [{"algn": "l", "runs": [{"t": "» ", "sz": 12, "b": False, "c": RED, "base": False}, {"t": "{{v:mi:cm:%d}}" % i, "sz": 12, "b": False, "c": None, "base": False}]} for i in (1, 2, 3, 4)],
         "t", (108000, 108000, 108000, 108000))})
     # legend of the "vs. last QBR" chips, in one line under the table (same chips and wording as the growth outlook slide)
-    LY = table_bottom + 90000
+    LY = table_bottom + 170000
     def tbox(x, w, text, r):
         return (f'<p:sp><p:nvSpPr><p:cNvPr id="{next_id()}" name="Legend {text}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>'
                 f'<a:xfrm><a:off x="{x}" y="{LY}"/><a:ext cx="{w}" cy="{cw}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>'
