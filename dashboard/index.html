@@ -1821,9 +1821,10 @@ sup { font-size: .7em; line-height: 0; }
       });
       // previous report's market figures, in brackets under this report's
       let pv = null;
-      if (prevPub && prevPub.em && prevPub.em[name]) { const e = prevPub.em[name]; pv = [e.m1, e.m2, e.approx]; }
-      else if (prevOe && prevOe.id !== oe.id && has(prevOe, l)) { const g = y => growth(tot(prevOe, l, y), tot(prevOe, l, y - 1)); pv = [g(Y - 1), g(Y), false]; }
-      ["m1", "m2"].forEach((k, i) => { V[`em:${name}:${k}p`] = { text: pv && pv[i] !== null && pv[i] !== undefined ? "(" + fmtEm(pv[i], pv[2]) + ")" : "", kind: "prev" }; });
+      // 2026: the forecast as presented in the last QBR deck (m2Deck) when there is one
+      if (prevPub && prevPub.em && prevPub.em[name]) { const e = prevPub.em[name]; pv = e.m2Deck !== undefined ? [e.m1, e.m2Deck, e.approx, e.m2DeckApprox] : [e.m1, e.m2, e.approx, e.approx]; }
+      else if (prevOe && prevOe.id !== oe.id && has(prevOe, l)) { const g = y => growth(tot(prevOe, l, y), tot(prevOe, l, y - 1)); pv = [g(Y - 1), g(Y), false, false]; }
+      ["m1", "m2"].forEach((k, i) => { V[`em:${name}:${k}p`] = { text: pv && pv[i] !== null && pv[i] !== undefined ? "(" + fmtEm(pv[i], pv[2 + i]) + ")" : "", kind: "prev" }; });
     });
     emManual(q, V, arrows);
     // macroeconomic indicators
