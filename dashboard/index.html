@@ -1825,6 +1825,9 @@ sup { font-size: .7em; line-height: 0; }
       if (prevPub && prevPub.em && prevPub.em[name]) { const e = prevPub.em[name]; pv = e.m2Deck !== undefined ? [e.m1, e.m2Deck, e.approx, e.m2DeckApprox] : [e.m1, e.m2, e.approx, e.approx]; }
       else if (prevOe && prevOe.id !== oe.id && has(prevOe, l)) { const g = y => growth(tot(prevOe, l, y), tot(prevOe, l, y - 1)); pv = [g(Y - 1), g(Y), false, false]; }
       ["m1", "m2"].forEach((k, i) => { V[`em:${name}:${k}p`] = { text: pv && pv[i] !== null && pv[i] !== undefined ? "(" + fmtEm(pv[i], pv[2 + i]) + ")" : "", kind: "prev" }; });
+      // 2026 arrow: variation of the forecast vs. the last QBR's estimate (in brackets), flat within ±0.1 point
+      const now2 = numOf(V[`em:${name}:m2`].text);
+      if (pv && pv[1] !== null && pv[1] !== undefined && now2 !== null) { const d = now2 - pv[1]; arrows[`${name}:m2`] = d >= 0.1 ? "up" : d <= -0.1 ? "down" : "flat"; }
       // 2025 is closed: the figure and arrow as presented in the last QBR deck, static, without brackets
       const ed = prevPub && prevPub.em ? prevPub.em[name] : null;
       if (ed && ed.m1Deck !== undefined) {
@@ -1847,7 +1850,7 @@ sup { font-size: .7em; line-height: 0; }
       notes: "Note: Nordics = Sweden, Norway, Denmark, Finland." });
     // legend under the table, when the bracketed previous-report figures are shown
     const hasPrev = EMEA_ROWS.some(([n]) => (V[`em:${n}:m1p`] || {}).text || (V[`em:${n}:m2p`] || {}).text);
-    Object.assign(T.emea, { legHead: hasPrev ? "legend   " : "", legText: hasPrev ? `(x.x%) = previous estimate from last QBR${prevQ ? " (" + qLabel(prevQ.q) + ")" : ""}` : "" });
+    Object.assign(T.emea, { legHead: hasPrev ? "legend   " : "", legText: hasPrev ? `(x.x%) = previous estimate from last QBR${prevQ ? " (" + qLabel(prevQ.q) + ")" : ""}; ${Y} arrows = variation vs. last QBR` : "" });
     return { q, oe, dodge, pub: null, prevPub, prevQ, prevOe, V, T, chips, arrows, M, vtCalc, bridge: { oeSrc, cols, Y }, fallback: [...fallbackUsed].map(id => r.oe.find(x => x.id === id)) };
   }
 
