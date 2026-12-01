@@ -2403,9 +2403,11 @@ sup { font-size: .7em; line-height: 0; }
 
     // ---- sheet "EMEA market": market = residential + commercial, growth of the two years on the slide
     const ey = [Y - 2, Y - 1, Y];
-    const emRows = [[{ v: "EMEA performance", s: XS.title }], [],
+    const ARW = { up: "↑ up", down: "↓ down", flat: "→ flat" };
+    const emRows = [[{ v: "EMEA performance", s: XS.title }],
+      [{ v: `${Y - 1} on the slide: as presented in the last QBR deck (static). ${Y}: Oxford Economics growth; previous estimate = last QBR (in brackets on the slide); arrow = variation vs. last QBR (flat within ±0.1 pt).`, s: XS.small }],
       ["Row on the slide", "Countries", "", "Segment"].map(H).concat(ey.map(y => H(String(y) + " level")),
-        [String(Y - 1) + " growth", String(Y) + " growth", "Slide " + (Y - 1), "Slide " + Y].map(H))];
+        [String(Y - 1) + " growth (data)", String(Y) + " growth", "Slide " + (Y - 1), "Slide " + Y, `Previous estimate ${Y} (last QBR)`, "Variation (points)", `${Y} arrow`].map(H))];
     EMEA_ROWS.forEach(([name, l]) => {
       const gk = l.join("|"), g = (b, k, yy) => oeSrc(l, b, k, yy).v;
       const r0 = emRows.length + 1;
@@ -2418,7 +2420,10 @@ sup { font-size: .7em; line-height: 0; }
       emRows.push([{ v: name, s: XS.sub }, { v: "", s: XS.sub }, { v: "", s: XS.sub }, { v: "Market", s: XS.sub }]
         .concat(ey.map((y, i) => ({ v: tot[i] ?? "", f: `IFERROR(${yc(i)}${r0}+${yc(i)}${r0 + 1},"")`, s: XS.numb })),
           [{ v: pctOf(tot[1], tot[0]) ?? "", f: `IFERROR(${yc(1)}${r}/${yc(0)}${r}-1,"")`, s: XS.pctb }, { v: pctOf(tot[2], tot[1]) ?? "", f: `IFERROR(${yc(2)}${r}/${yc(1)}${r}-1,"")`, s: XS.pctb },
-            { v: pptText(data.V[`em:${name}:m1`]), s: XS.ppt }, { v: pptText(data.V[`em:${name}:m2`]), s: XS.ppt }]));
+            { v: pptText(data.V[`em:${name}:m1`]), s: XS.ppt }, { v: pptText(data.V[`em:${name}:m2`]), s: XS.ppt },
+            (pn => ({ v: pn === null ? "" : pn / 100, s: XS.input }))(numOf(pptText(data.V[`em:${name}:m2p`]))),
+            { v: "", f: `IF(AND(ISNUMBER(I${r}),ISNUMBER(L${r})),(I${r}-L${r})*100,"")`, s: XS.pt },
+            ARW[data.arrows[`${name}:m2`]] || ""]));
     });
 
     // ---- cover and the "Sources" separator: red band with the Aalberts logo
@@ -2441,7 +2446,7 @@ sup { font-size: .7em; line-height: 0; }
       kv("Macro indicators", "Macroeconomic indicators slide: every figure rebuilt from the data, with the variation vs. the previous QBR"),
       kv("Verticals", "Focus on the key verticals (EMEA, US): market forecast rebuilt from the data, previous QBR estimate and trend"),
       kv("Dodge", "Dodge (US) verticals and the Dodge rows of the slide, with the variation vs. the previous version"),
-      kv("EMEA market", "EMEA performance: market growth per country"),
+      kv("EMEA market", "EMEA performance: market growth per country, previous QBR estimate, variation and arrow"),
       kv("Sources", "Releases and files behind the figures"),
       kv("OE data", "Every Oxford Economics series used, per country"),
       kv("Dodge data", "Raw Dodge (US) export: every vertical and year"),
@@ -2474,7 +2479,7 @@ sup { font-size: .7em; line-height: 0; }
       { name: "Macro indicators", cols: [10, 22, 9, 52].concat(MY.map(() => 13), [10, 12, 10, 10, 16, 16, 10, 10, 10, 10, 40]), rows: macRows, freeze: [4, 4] },
       { name: "Verticals", cols: [8, 16, 16, 52, 14, 14, 11, 12, 16, 11, 12], rows: vtRows, freeze: [2, 3] },
       { name: "Dodge", cols: [7, 26, 12, 12, 12].concat(lev.map(() => 15), g3, g3, g3, g3), rows: dRows, freeze: [2, 3] },
-      { name: "EMEA market", cols: [16, 36, 2, 14].concat(ey.map(() => 13), [12, 12, 12, 12]), rows: emRows, freeze: [4, 3] },
+      { name: "EMEA market", cols: [16, 36, 2, 14].concat(ey.map(() => 13), [14, 12, 12, 12, 16, 12, 11]), rows: emRows, freeze: [4, 3] },
       { name: "Sources", cols: coverCols, rows: sources, grid: false, tab: RED, logo, heights: { 1: 14, 2: 22, 3: 34, 4: 22, 5: 14, 6: 10 } },
       { name: "OE data", cols: [14, 18, 52, 11].concat(lev, [60, 40]), rows: oeRows, freeze: [4, 3] },
       { name: "Dodge data", cols: [7, 26].concat(rawYears.map(() => 14)), rows: rawRows, freeze: [2, 3] },
