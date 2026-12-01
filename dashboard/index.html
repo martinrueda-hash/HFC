@@ -1585,7 +1585,9 @@ sup { font-size: .7em; line-height: 0; }
     V["mi:notes"] = { text: manVal(q, "mi:notes", notes), kind: "text", id: "mi:notes" };
     // variation vs. last QBR: computed rows against the previous report's figures, entered rows against the previous report's entries
     // Euroconstruct and EHI: no comparison with the last QBR (n/a)
-    ["ec_tot", "ec_res", "ec_non", "hp", "us_area"].forEach(id => { chips["mi:" + id] = "na"; chips["mi:" + id + ":5y"] = "na"; });
+    ["ec_tot", "ec_res", "ec_non", "us_area"].forEach(id => { chips["mi:" + id] = "na"; chips["mi:" + id + ":5y"] = "na"; });
+    // EHI heat pumps: the quarter's figure against the one of the last QBR (no multi-year figure)
+    chips["mi:hp:5y"] = "na";
     // Dodge construction total and commercial value: 2026 compared with the previous report; no earlier CAGR, so '26-'30 is n/a
     ["us_dtot", "us_val"].forEach(id => { chips["mi:" + id + ":5y"] = "na"; });
     // a previous report built on other definitions (published Q3 2026: residential / non-residential totals) is not compared
@@ -2223,8 +2225,8 @@ sup { font-size: .7em; line-height: 0; }
 
     // ---- sheets "EC data" and "EHI data": the Euroconstruct and EHI summary figures behind the slide (qbr_published.js)
     const EXT = window.HFC_EXT_DATA || {};
-    const ext = k => EXT[k] && (EXT[k].quarters || []).includes(data.q) ? EXT[k] : null;
-    const ec = ext("ec"), ehi = ext("ehi");
+    const ext = (k, q = data.q) => [].concat(EXT[k] || []).find(e => (e.quarters || []).includes(q)) || null;
+    const ec = ext("ec"), ehi = ext("ehi"), ehiPrev = prev ? ext("ehi", prev.q) : null;
     const ecRef = {}, ehiRef = {};
     const ecRows = [[{ v: "Euroconstruct data", s: XS.title }],
       [{ v: ec ? `${ec.release} · ${ec.geo} · ${ec.unit}. Summary figures only (the licensed dataset is not stored).` : "No Euroconstruct figures for this quarter", s: XS.small }],
@@ -2237,12 +2239,17 @@ sup { font-size: .7em; line-height: 0; }
     const ecCol = y => colL(1 + ec.years.indexOf(y));
     const ehiRows = [[{ v: "EHI data", s: XS.title }],
       [{ v: ehi ? `${ehi.release} · ${ehi.period}. Summary figures only (the members-only briefing is not stored).` : "No EHI figures for this quarter", s: XS.small }],
-      ["Country", "Total market", "", "Gas condensing", "", "Heat pumps total", "", "Note", "Used on the slide"].map(H),
-      ["", "% change", "pieces", "% change", "pieces", "% change", "pieces", "", ""].map(H)];
+      ["Country", "Total market", "", "Gas condensing", "", "Heat pumps total", "", "Note", "Used on the slide", "Heat pumps, last QBR", "Variation (points)"].map(H),
+      ["", "% change", "pieces", "% change", "pieces", "% change", "pieces", "", "", ehiPrev ? ehiPrev.period : "", ""].map(H)];
     if (ehi) ehi.rows.forEach(([name, tp, tn, gp, gn, hp, hn, note, id]) => {
       if (id) ehiRef[id] = ehiRows.length + 1;
       const pc = v => v === null ? null : { v: v / 100, s: id ? XS.pctb : XS.pct }, pn = v => v === null ? null : { v, s: id ? XS.intb : XS.int };
-      ehiRows.push([id ? { v: name, s: XS.bold } : name, pc(tp), pn(tn), pc(gp), pn(gn), pc(hp), pn(hn), note, id ? "Europe | heat pumps (EHI)" : ""]);
+      const r0 = ehiRows.length + 1;
+      const pr = ehiPrev ? ehiPrev.rows.find(x => x[0] === name || (id && x[8] === id)) : null;
+      const php = pr && pr[5] !== null ? pr[5] / 100 : null;
+      ehiRows.push([id ? { v: name, s: XS.bold } : name, pc(tp), pn(tn), pc(gp), pn(gn), pc(hp), pn(hn), note, id ? "Europe | heat pumps (EHI)" : "",
+        php === null ? (pr ? "n/a" : "") : { v: php, s: XS.input },
+        { v: hp !== null && php !== null ? hp - php * 100 : "", f: `IF(AND(ISNUMBER(F${r0}),ISNUMBER(J${r0})),(F${r0}-J${r0})*100,"")`, s: XS.pt }]);
     });
 
     // ---- sheet "Macro indicators": every figure of the macroeconomic indicators slide, rebuilt from the OE and Dodge data
@@ -2278,7 +2285,10 @@ sup { font-size: .7em; line-height: 0; }
         { v: c5 === null ? "" : c5 / 100, f: `IFERROR((${mc(5, r)}/${mc(1, r)})^(1/4)-1,"")`, s: XS.pctb }] : [{ v: "", s: XS.pctb }, { v: "", s: XS.pctb }];
       const sl = [data.V["mi:" + id], data.V["mi:" + id + ":5y"]].map(v => ({ v: pptText(v), s: XS.ppt }));
       const ch = ["mi:" + id, "mi:" + id + ":5y"].map(k => ({ v: CHIP_NAME[data.chips[k]] || "", s: XS.text }));
-      const pv = ["", ":5y"].map(sfx => { const x = prevMac ? prevMac[id + sfx] : null; return { v: x === null || x === undefined || (prevMac.oldDefs || []).includes(id) ? "" : x / 100, s: XS.input }; });
+      const pv = ["", ":5y"].map(sfx => {
+        let x = prevMac ? prevMac[id + sfx] : null;
+        if (id === "hp" && !sfx && prev) x = numOf(manVal(prev.q, "mi:hp", null));
+        return { v: x === null || x === undefined || (prevMac && (prevMac.oldDefs || []).includes(id)) ? "" : x / 100, s: XS.input }; });
       const base = M0 + MY.length;
       const vr = [0, 1].map(k => { const a = colL(base + k) + r, b = colL(base + 6 + k) + r;
         const av = now[k].v, bv = pv[k].v;
@@ -2315,7 +2325,7 @@ sup { font-size: .7em; line-height: 0; }
     inputRow("Europe", "construction total", "EC", "Euroconstruct, 19 countries: total construction output (EC data sheet; CAGR ’" + String(Y).slice(2) + "-’" + String(Y + 2).slice(2) + ")", "ec_tot", ecNow("ec_tot"));
     inputRow("Europe", "residential", "EC", "Euroconstruct, 19 countries: residential output, total (EC data sheet)", "ec_res", ecNow("ec_res"));
     inputRow("Europe", "non-residential", "EC", "Euroconstruct, 19 countries: non-residential output, total (EC data sheet)", "ec_non", ecNow("ec_non"));
-    inputRow("Europe", "heat pumps", "EHI", "EHI, heat pumps total, 8 countries excl. Spain, " + pptText(data.V["mi:hp:period"]) + " y/y (EHI data sheet)", "hp", ehiNow());
+    inputRow("Europe", "heat pumps", "EHI", "EHI, heat pumps total, " + (ehi ? (r => r ? r[0] + (r[7] ? " " + r[7] : "") : "")(ehi.rows.find(x => x[8] === "hp")) : "") + ", " + pptText(data.V["mi:hp:period"]) + " y/y (EHI data sheet)", "hp", ehiNow());
     // USA
     oeRow("USA", "construction total", "Residential total + non-residential building total + civil engineering total", "us_tot",
       [[USK, "res", ""], [USK, "nonTot", ""], [USK, "civ", ""]], y => add(usG(OE.res, "", y), usG(OE.nonTot, "", y), usG(OE.civ, "", y)));
@@ -2441,7 +2451,7 @@ sup { font-size: .7em; line-height: 0; }
       { name: "OE data", cols: [14, 18, 52, 11].concat(lev, [60, 40]), rows: oeRows, freeze: [4, 3] },
       { name: "Dodge data", cols: [7, 26].concat(rawYears.map(() => 14)), rows: rawRows, freeze: [2, 3] },
       { name: "EC data", cols: [40].concat((ec ? ec.years : []).map(() => 11), [36]), rows: ecRows, freeze: [1, 3] },
-      { name: "EHI data", cols: [20, 12, 12, 14, 12, 14, 12, 26, 26], rows: ehiRows, freeze: [1, 4] },
+      { name: "EHI data", cols: [20, 12, 12, 14, 12, 14, 12, 30, 26, 16, 12], rows: ehiRows, freeze: [1, 4] },
     ];
   }
   async function exportBridge(data) {

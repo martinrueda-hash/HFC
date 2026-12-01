@@ -70,14 +70,14 @@ window.HFC_QBR_PUBLISHED = {
  * Latest EHI and Euroconstruct releases for both reports until newer ones are out. */
 window.HFC_QBR_INPUTS = {
   "2026Q3": { "mi:ec_tot": "+2.0%", "mi:ec_tot:5y": "+2.1%³", "mi:ec_res": "+1.9%", "mi:ec_res:5y": "+2.4%³", "mi:ec_non": "+1.3%", "mi:ec_non:5y": "+1.5%³", "mi:ecNote": "; ³ EC: CAGR ’26-’28", "mi:ecSrc": "Euroconstruct (Jun-’26)", "mi:hp": "+24.2%", "mi:hp:period": "Q2-’26", "mi:hp:5y": "n/a", "mi:ehiSrc": "heat pumps Q2-’26 vs. Q2-’25 excl. ES (Aug-’26)" },
-  "2026Q4": { "mi:cm:1": "Europe: stable outlook (+2.0%, in line with EC), but residential¹ stalls (0.0% vs. +0.8% last QBR)", "mi:cm:2": "USA: mixed picture. Residential worsening (OE -6.2% vs. -2.3%), single-family starts at lowest since 2022. Commercial project value booming (Dodge +13.7%) on data centres and power, but work done still down (OE -0.2%): data centres remain a small share of commercial while offices, retail, hotels and warehouses contract", "mi:cm:3": "Heat pumps accelerating: EHI +24.2% Q2’26 (DE +43%, BE +48%, NL +38%) while gas boilers fall (-4.2%)", "mi:cm:4": "", "cm:Germany": "Heating equip. +22.4% Q2’26: heat pumps +43.2%, boilers stable", "cm:France": "Heating equip. -6.9% Q2’26: boilers -21.1%, heat pumps +18.0%", "cm:Netherlands": "Heating equip. -5.0% Q2’26: boilers -17.5%, heat pumps +38.4%", "cm:United Kingdom": "Heating equip. flat (-0.5% Q2’26), heat pumps only +6.4%", "cm:Belgium": "Heating equip. -2.5% Q2’26: boilers -7.3%, heat pumps +47.5%", "cm:Poland": "Heating equip. +16.6% Q2’26: boilers +14.3%, heat pumps +22.6%", "cm:Nordics": "", "kt:1": "Recovery flattening: 2026 market outlook trimmed vs. last QBR in most countries", "kt:2": "Heating market polarised: Germany (+22.4%) and Poland (+16.6%) grow in Q2’26 while France, Netherlands and Belgium decline", "kt:3": "Shift to heat pumps accelerating (+24.2% Q2’26, 8 countries) while gas boilers fall (-4.2%), supported by higher gas prices", "kt:4": "", "kt:priority": "restore execution while aligning portfolio and commercial focus with the fastest-growing technologies and markets (heat pumps, Germany and Poland) and protecting share in declining or flattening markets (FR, UK, NL)",
-    "val:mi:us_oe": -0.2, "chip:mi:us_oe": "ng", "mi:ec_tot": "+2.0%", "mi:ec_tot:5y": "+2.1%³", "mi:ec_res": "+1.9%", "mi:ec_res:5y": "+2.4%³", "mi:ec_non": "+1.3%", "mi:ec_non:5y": "+1.5%³", "mi:ecNote": "; ³ EC: CAGR ’26-’28", "mi:ecSrc": "Euroconstruct (Jun-’26)", "mi:hp": "+24.2%", "mi:hp:period": "Q2-’26", "mi:hp:5y": "n/a", "mi:ehiSrc": "heat pumps Q2-’26 vs. Q2-’25 excl. ES (Aug-’26)" }
+  "2026Q4": { "mi:cm:1": "Europe: stable outlook (+2.0%, in line with EC), but residential¹ stalls (0.0% vs. +0.8% last QBR)", "mi:cm:2": "USA: mixed picture. Residential worsening (OE -6.2% vs. -2.3%), single-family starts at lowest since 2022. Commercial project value booming (Dodge +13.7%) on data centres and power, but work done still down (OE -0.2%): data centres remain a small share of commercial while offices, retail, hotels and warehouses contract", "mi:cm:3": "Heat pumps accelerating: EHI +34.5% Q3’26 (FR +55%, BE +52%, NL +40%; DE not yet available) while gas boilers fall (-8.0%)", "mi:cm:4": "", "cm:Germany": "EHI Q3’26 not yet available; Q2’26: heating equip. +22.4%, heat pumps +43.2%", "cm:France": "Heating equip. +1.6% Q3’26: boilers -21.1%, heat pumps +55.0%", "cm:Netherlands": "Heating equip. +0.6% Q3’26: boilers -12.6%, heat pumps +40.4%", "cm:United Kingdom": "Heating equip. flat (0.0% Q3’26), heat pumps +23.2%", "cm:Belgium": "Heating equip. -32.9% Q3’26: boilers -45.8%, heat pumps +52.3%", "cm:Poland": "Heating equip. +16.7% Q3’26: boilers +15.5%, heat pumps +21.6%", "cm:Nordics": "", "kt:1": "Recovery flattening: 2026 market outlook trimmed vs. last QBR in most countries", "kt:2": "Heating market mixed in Q3’26: Poland (+16.7%) grows, France and Netherlands stabilise, Belgium drops sharply (-32.9%)", "kt:3": "Shift to heat pumps accelerating (+34.5% Q3’26, 7 countries excl. DE) while gas boilers fall (-8.0%), supported by higher gas prices", "kt:4": "", "kt:priority": "restore execution while aligning portfolio and commercial focus with the fastest-growing technologies and markets (heat pumps, Germany and Poland) and protecting share in declining or flattening markets (FR, UK, NL)",
+    "val:mi:us_oe": -0.2, "chip:mi:us_oe": "ng", "mi:ec_tot": "+2.0%", "mi:ec_tot:5y": "+2.1%³", "mi:ec_res": "+1.9%", "mi:ec_res:5y": "+2.4%³", "mi:ec_non": "+1.3%", "mi:ec_non:5y": "+1.5%³", "mi:ecNote": "; ³ EC: CAGR ’26-’28", "mi:ecSrc": "Euroconstruct (Jun-’26)", "mi:hp": "+34.5%", "mi:hp:period": "Q3-’26", "mi:hp:5y": "n/a", "mi:ehiSrc": "heat pumps Q3-’26 vs. Q3-’25, 7 countries excl. DE (Nov-’26)" }
 };
 
 /* Euroconstruct and EHI figures behind the slide (sheets "EC data" and "EHI data" of the Excel data bridge), per report quarter.
  * Only the summary figures are kept (the Euroconstruct dataset and the EHI briefing are licensed / members-only and not stored):
  * Euroconstruct: 19 countries aggregate, % change in real terms, from the 101st conference tables (June 2026);
- * EHI: Europe market statistics Q2 2026, % change Q2 2026 vs. Q2 2025 and pieces sold in Q2 2026. */
+ * EHI: Europe market statistics, % change vs. the same quarter of 2025 and pieces sold: Q2 2026 (Q3 report), Q3 2026 (Q4 report). */
 window.HFC_EXT_DATA = {
   ec: {
     quarters: ["2026Q3", "2026Q4"],
@@ -99,8 +99,8 @@ window.HFC_EXT_DATA = {
       ["Total construction output", [-1.718, 0.219, 2.043, 2.187, 1.942], "ec_tot"]
     ]
   },
-  ehi: {
-    quarters: ["2026Q3", "2026Q4"],
+  ehi: [{
+    quarters: ["2026Q3"],
     release: "EHI Europe market statistics Q2 2026 (briefing of 31 Aug 2026)", period: "Q2 2026 vs. Q2 2025",
     // country, total market % / pieces, gas condensing % / pieces, heat pumps total % / pieces, note
     rows: [
@@ -114,7 +114,21 @@ window.HFC_EXT_DATA = {
       ["United Kingdom", -0.5, 298000, -1.6, 253100, 6.4, 26700, "heat pumps: estimate"],
       ["8 countries total", 2.8, 1073300, -4.2, 723900, 24.2, 270800, "heat pumps excl. Spain", "hp"]
     ]
-  }
+  }, {
+    quarters: ["2026Q4"],
+    release: "EHI Europe market statistics Q3 2026 (briefing of 25 Nov 2026)", period: "Q3 2026 vs. Q3 2025",
+    rows: [
+      ["Belgium", -32.9, 32200, -45.8, 21400, 52.3, 9900, ""],
+      ["France", 1.6, 117900, -21.1, 53500, 55.0, 55500, ""],
+      ["Germany", null, null, null, null, null, null, "not available yet"],
+      ["Italy", -14.2, 164400, -17.5, 141100, 28.3, 17700, ""],
+      ["Netherlands", 0.6, 117800, -12.6, 76500, 40.4, 29900, "heat pumps: estimate"],
+      ["Poland", 16.7, 90900, 15.5, 65700, 21.6, 22500, ""],
+      ["Spain", 11.5, 66800, 13.3, 54500, 4.4, 11900, ""],
+      ["United Kingdom", 0.0, 349900, -1.3, 300100, 23.2, 33400, "heat pumps: estimate"],
+      ["7 countries total", -2.1, 939900, -8.0, 712800, 34.5, 180800, "excl. Germany (not available yet)", "hp"]
+    ]
+  }]
 };
 
 /* Verticals slides ("focus on the key verticals with one Aalberts offering | EMEA / US"), typed from the QBR deck.
