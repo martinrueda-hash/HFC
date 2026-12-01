@@ -73,3 +73,46 @@ window.HFC_QBR_INPUTS = {
   "2026Q4": { "mi:cm:1": "Europe: stable outlook (+2.0%, in line with EC), but residential¹ stalls (0.0% vs. +0.8% last QBR)", "mi:cm:2": "USA: mixed picture. Residential worsening (OE -6.2% vs. -2.3%), single-family starts at lowest since 2022. Commercial project value booming (Dodge +13.7%) on data centres and power, but work done still down (OE -0.2%): data centres remain a small share of commercial while offices, retail, hotels and warehouses contract", "mi:cm:3": "Heat pumps accelerating: EHI +24.2% Q2’26 (DE +43%, BE +48%, NL +38%) while gas boilers fall (-4.2%)", "mi:cm:4": "", "cm:Germany": "Heating equip. +22.4% Q2’26: heat pumps +43.2%, boilers stable", "cm:France": "Heating equip. -6.9% Q2’26: boilers -21.1%, heat pumps +18.0%", "cm:Netherlands": "Heating equip. -5.0% Q2’26: boilers -17.5%, heat pumps +38.4%", "cm:United Kingdom": "Heating equip. flat (-0.5% Q2’26), heat pumps only +6.4%", "cm:Belgium": "Heating equip. -2.5% Q2’26: boilers -7.3%, heat pumps +47.5%", "cm:Poland": "Heating equip. +16.6% Q2’26: boilers +14.3%, heat pumps +22.6%", "cm:Nordics": "", "kt:1": "Recovery flattening: 2026 market outlook trimmed vs. last QBR in most countries", "kt:2": "Heating market polarised: Germany (+22.4%) and Poland (+16.6%) grow in Q2’26 while France, Netherlands and Belgium decline", "kt:3": "Shift to heat pumps accelerating (+24.2% Q2’26, 8 countries) while gas boilers fall (-4.2%), supported by higher gas prices", "kt:4": "", "kt:priority": "restore execution while aligning portfolio and commercial focus with the fastest-growing technologies and markets (heat pumps, Germany and Poland) and protecting share in declining or flattening markets (FR, UK, NL)",
     "val:mi:us_oe": -0.2, "chip:mi:us_oe": "ng", "mi:ec_tot": "+2.0%", "mi:ec_tot:5y": "+2.1%³", "mi:ec_res": "+1.9%", "mi:ec_res:5y": "+2.4%³", "mi:ec_non": "+1.3%", "mi:ec_non:5y": "+1.5%³", "mi:ecNote": "; ³ EC: CAGR ’26-’28", "mi:ecSrc": "Euroconstruct (Jun-’26)", "mi:hp": "+24.2%", "mi:hp:period": "Q2-’26", "mi:hp:5y": "n/a", "mi:ehiSrc": "heat pumps Q2-’26 vs. Q2-’25 excl. ES (Aug-’26)" }
 };
+
+/* Euroconstruct and EHI figures behind the slide (sheets "EC data" and "EHI data" of the Excel data bridge), per report quarter.
+ * Only the summary figures are kept (the Euroconstruct dataset and the EHI briefing are licensed / members-only and not stored):
+ * Euroconstruct: 19 countries aggregate, % change in real terms, from the 101st conference tables (June 2026);
+ * EHI: Europe market statistics Q2 2026, % change Q2 2026 vs. Q2 2025 and pieces sold in Q2 2026. */
+window.HFC_EXT_DATA = {
+  ec: {
+    quarters: ["2026Q3", "2026Q4"],
+    release: "101st EUROCONSTRUCT conference, summary tables (June 2026)",
+    geo: "Euroconstruct countries (19)", unit: "% change in real terms", years: [2024, 2025, 2026, 2027, 2028],
+    rows: [
+      ["Residential output, new", [-8.826, 0.02, 4.321, 4.71, 4.559]],
+      ["Residential output, renovation", [-1.041, -2.14, 0.456, 0.579, 1.29]],
+      ["Residential output, total", [-4.122, -1.327, 1.93, 2.192, 2.598], "ec_res"],
+      ["Non-residential output, new", [-2.882, -0.674, 1.444, 2.537, 1.579]],
+      ["Non-residential output, renovation", [2.097, 1.104, 1.092, 1.232, 0.855]],
+      ["Non-residential output, total", [-0.426, 0.226, 1.265, 1.872, 1.213], "ec_non"],
+      ["Building construction output, new", [-6.241, -0.293, 3.03, 3.75, 3.258]],
+      ["Building construction output, renovation", [-0.008, -1.05, 0.674, 0.804, 1.139]],
+      ["Building construction output, total", [-2.734, -0.731, 1.672, 2.068, 2.064]],
+      ["Civil engineering output, new", [0.814, 3.847, 3.8, 2.956, 1.985]],
+      ["Civil engineering output, renovation", [3.874, 3.353, 2.696, 2.103, 0.929]],
+      ["Civil engineering output, total", [2.12, 3.633, 3.322, 2.589, 1.533]],
+      ["Total construction output", [-1.718, 0.219, 2.043, 2.187, 1.942], "ec_tot"]
+    ]
+  },
+  ehi: {
+    quarters: ["2026Q3", "2026Q4"],
+    release: "EHI Europe market statistics Q2 2026 (briefing of 31 Aug 2026)", period: "Q2 2026 vs. Q2 2025",
+    // country, total market % / pieces, gas condensing % / pieces, heat pumps total % / pieces, note
+    rows: [
+      ["Belgium", -2.5, 51200, -7.3, 38300, 47.5, 11800, ""],
+      ["France", -6.9, 123200, -21.1, 60700, 18.0, 51200, ""],
+      ["Germany", 22.4, 183000, -1.0, 48000, 43.2, 111000, ""],
+      ["Italy", 5.5, 171500, 2.8, 141400, 29.2, 20800, ""],
+      ["Netherlands", -5.0, 119000, -17.5, 76700, 38.4, 30300, "heat pumps: estimate"],
+      ["Poland", 16.6, 70100, 14.3, 48900, 22.6, 19000, ""],
+      ["Spain", -2.7, 57300, -2.7, 56800, null, null, "heat pumps: not available yet"],
+      ["United Kingdom", -0.5, 298000, -1.6, 253100, 6.4, 26700, "heat pumps: estimate"],
+      ["8 countries total", 2.8, 1073300, -4.2, 723900, 24.2, 270800, "heat pumps excl. Spain", "hp"]
+    ]
+  }
+};
