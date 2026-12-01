@@ -1575,7 +1575,7 @@ sup { font-size: .7em; line-height: 0; }
     V["mi:hp:period"] = { text: manVal(q, "mi:hp:period", "9M-’25"), kind: builtIn("mi:hp:period") ? "text" : "man", id: "mi:hp:period" };
     [1, 2, 3, 4].forEach(i => { const t = manVal(q, "mi:cm:" + i, i === 1 ? "xxx" : ""); V["mi:cm:" + i] = { text: t, kind: t === "xxx" ? "comment" : "text", id: "mi:cm:" + i }; });
     const src = `Sources: EC: ${manVal(q, "mi:ecSrc", "Euroconstruct (Nov-’25)")}; OE: Oxford Economics (${oeIso ? monYY(oeIso) : "…"}); EHI: ${manVal(q, "mi:ehiSrc", "European Heating Industry (Dec-’25)")}; ` +
-      `DODGE: Dodge Construction Network (${dodgeIso ? monYY(dodgeIso) : "as published"})`;
+      `DODGE: Dodge Construction Network (${dodgeIso ? monYY(dodgeIso) : "as published"}), project value at start`;
     const defs = (M && M.defsNote) || "¹ Residential = single family; ² Commercial = commercial buildings + multifamily";
     // OE and DODGE measure different things: work done (spending, real terms) vs. value of projects (current US$)
     const notes = `Notes: year-over-year; OE = work done (real terms); DODGE = project value. ` +
@@ -2325,7 +2325,7 @@ sup { font-size: .7em; line-height: 0; }
       section("Dodge (US)"),
       kv("Export", data.dodge ? data.dodge.file : "—"),
       kv("Actuals to", data.dodge ? qLabel(data.dodge.quarter) : "—"),
-      kv("Measure", "Vertical forecast, US$ thousands"), [],
+      kv("Measure", "Vertical forecast, project value at start (construction starts), US$ thousands"), [],
       section("Previous version"),
       kv("Report", prev ? qLabel(prev.q) : "No earlier report loaded"),
       kv("Oxford Economics", !prev ? "—" : prev.pub ? `Figures as published in the ${prev.pub.deck} deck` : relName(prev.oe)),
