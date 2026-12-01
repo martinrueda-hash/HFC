@@ -162,3 +162,12 @@ window.HFC_EXT_DATA = {
   });
   ["2026Q3", "2026Q4"].forEach(q => Object.assign(window.HFC_QBR_INPUTS[q], vt));
 })();
+
+/* Q4 2026, EMEA Hospitality: Lodging Econometrics, Europe hotel construction pipeline at Q3 2026 close (Nov 2026):
+ * 1,765 projects / 260,385 rooms, +6% year-over-year by projects and by rooms (Q3 2025: 1,666 projects / 245,705 rooms).
+ * "vt:<reg>:<r>:mkt:fixed" = this figure is used instead of the Oxford Economics building-type series. */
+Object.assign(window.HFC_QBR_INPUTS["2026Q4"], {
+  "vt:emea:3:mkt": "+6%",
+  "vt:emea:3:mkt:fixed": "Lodging Econometrics",
+  "vt:emea:3:src": "Lodging Econometrics, Europe hotel construction pipeline (rooms, Q3-’26 vs. Q3-’25, Nov-’26)"
+});

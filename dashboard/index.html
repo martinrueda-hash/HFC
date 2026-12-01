@@ -1639,7 +1639,11 @@ sup { font-size: .7em; line-height: 0; }
         const id = `vt:${reg}:${r}:mkt`, name = V[`vt:${reg}:${r}:vert`].text.trim();
         const prevT = ctx.prevQ ? manVal(ctx.prevQ.q, id, "") : "";
         let row = null;
-        if (reg === "emea" && ctx.oe && VT_OE[name]) {
+        // a figure from another source set for the report (qbr_published.js "…:mkt:fixed") replaces the data series
+        const fixed = ((window.HFC_QBR_INPUTS || {})[q] || {})[id + ":fixed"];
+        if (fixed && !own(id)) V[id] = { text: manVal(q, id, ""), kind: "text", id };
+        if (fixed) { /* no data series */ }
+        else if (reg === "emea" && ctx.oe && VT_OE[name]) {
           const base = VT_OE[name], a = ctx.oe.get(base, Y - 1), b = ctx.oe.get(base, Y);
           row = { reg, r, name, src: "OE", series: base, a, b, g: growth(b, a), n: ctx.oe.n(base, Y) };
           if (/Data Cent/.test(base)) dc = row.n;
@@ -1658,7 +1662,7 @@ sup { font-size: .7em; line-height: 0; }
       }
       if (!done.length || own(`vt:${reg}:foot`)) return;
       const left = [1, 2, 3, 4, 5].filter(r => !done.includes(r) && V[`vt:${reg}:${r}:vert`].text.trim());
-      const other = left.length ? `; ${left.map(r => V[`vt:${reg}:${r}:vert`].text).join(", ")}: ${[...new Set(left.map(r => V[`vt:${reg}:${r}:src`].text).filter(Boolean))].join(", ") || "as last QBR"}` : "";
+      const other = left.map(r => `; ${V[`vt:${reg}:${r}:vert`].text}: ${V[`vt:${reg}:${r}:src`].text || "as last QBR"}`).join("");
       const tail = ` Market ${T["vt_" + reg].yQ} forecast = ${Y} vs. ${Y - 1}.${label ? ` (x%) = estimate from last QBR (${label}).` : ""}`;
       V[`vt:${reg}:foot`] = { id: `vt:${reg}:foot`, kind: "text", text: reg === "emea"
         ? `Sources: Oxford Economics (${monYY(ctx.oe.rel.date)}), construction work done by building type (real terms), 19 Euroconstruct countries${dc !== null && dc < 19 ? ` (data centres: ${dc} countries with data)` : ""}${other}.` + tail
@@ -2355,7 +2359,8 @@ sup { font-size: .7em; line-height: 0; }
         const name = pptText(data.V[`vt:${reg}:${r}:vert`]);
         if (!name) continue;
         const row = vtRows.length + 1, c = calcOf(reg, r);
-        let lv = ["", ""], src = "Entered (no data series)", series = pptText(data.V[`vt:${reg}:${r}:src`]) || "";
+        const fixedSrc = ((window.HFC_QBR_INPUTS || {})[data.q] || {})[`vt:${reg}:${r}:mkt:fixed`];
+        let lv = ["", ""], src = fixedSrc || "Entered (no data series)", series = pptText(data.V[`vt:${reg}:${r}:src`]) || "";
         if (c && c.src === "OE") {
           src = "Oxford Economics"; series = c.series.replace("Work Done - ", "") + (c.n < 19 ? ` (${c.n} countries with data)` : "");
           lv = [Y - 1, Y].map((y, j) => { const cell = refCell(EUK, "vt|" + c.series, "", years.indexOf(y)); return { v: j ? c.b : c.a, f: cell ? `IF(ISNUMBER(${cell}),${cell},"")` : undefined, s: XS.num }; });
