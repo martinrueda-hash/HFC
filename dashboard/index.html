@@ -1763,7 +1763,7 @@ sup { font-size: .7em; line-height: 0; }
     // legend under the table, when the bracketed previous-report figures are shown
     const hasPrev = EMEA_ROWS.some(([n]) => (V[`em:${n}:m1p`] || {}).text || (V[`em:${n}:m2p`] || {}).text);
     Object.assign(T.emea, { legHead: hasPrev ? "legend   " : "", legText: hasPrev ? `(x.x%) = previous estimate from last QBR${prevQ ? " (" + qLabel(prevQ.q) + ")" : ""}` : "" });
-    return { q, oe, dodge, pub: null, prevPub, prevQ, prevOe, V, T, chips, arrows, bridge: { oeSrc, cols, Y }, fallback: [...fallbackUsed].map(id => r.oe.find(x => x.id === id)) };
+    return { q, oe, dodge, pub: null, prevPub, prevQ, prevOe, V, T, chips, arrows, M, bridge: { oeSrc, cols, Y }, fallback: [...fallbackUsed].map(id => r.oe.find(x => x.id === id)) };
   }
 
   // ---- preview: slide background + figures at the template's positions
@@ -2024,8 +2024,8 @@ sup { font-size: .7em; line-height: 0; }
     const y2 = n => "’" + String(n).slice(2);
     const relName = rel => rel ? `${fmtDate(rel.date)} (${rel.file})` : "";
     const COL_NAME = { us: "USA", de: "Germany", fr: "France", nl: "Netherlands", eu: "Europe", cn: "China" };
-    const ROW_NAME = { res: "OE | residential¹", res_new: "OE | resi new build", res_reno: "OE | resi renovation", non: "OE | commercial²", non_new: "OE | comm. new build", non_reno: "OE | comm. renovation" };
-    const BASES = [["sf", OE.sf], ["res", OE.res], ["mf", OE.mf], ["com", OE.com]];
+    const BASES = [["sf", OE.sf], ["res", OE.res], ["mf", OE.mf], ["com", OE.com], ["nonTot", OE.nonTot], ["civ", OE.civ]];
+    const MACRO_ONLY = new Set(["nonTot", "civ"]);
     const KINDS = [["", "Total"], ["New", "New build"], ["Renovation", "Renovation"]];
     const pptText = v => v ? v.text : "";
     const pctOf = (a, b) => a !== null && b !== null && b ? a / b - 1 : null;
@@ -2064,6 +2064,10 @@ sup { font-size: .7em; line-height: 0; }
     const groups = new Map();
     Object.entries(cols).forEach(([c, l]) => { const k = l.join("|"); if (l.length && !groups.has(k)) groups.set(k, { label: COL_NAME[c], locs: l }); });
     EMEA_ROWS.forEach(([name, l]) => { const k = l.join("|"); if (!groups.has(k)) groups.set(k, { label: name, locs: l }); });
+    // macroeconomic indicators slide: Europe = the 19 Euroconstruct countries; USA with non-residential total and civil engineering
+    const EUK = MACRO_EU.join("|"), USK = GO_COLS.us.join("|");
+    groups.set(EUK, { label: "Europe (EC-19)", locs: MACRO_EU, macro: true });
+    if (groups.has(USK)) groups.get(USK).macro = true;
     const hasLevel = (rel, loc, name, y) => {
       const i = rel ? rel.years.indexOf(y) : -1;
       return i >= 0 && rel.rows.some(r => r[0] === loc && r[1] === name && r[3] !== "pct" && r[2][i] !== null && r[2][i] !== undefined);
@@ -2072,6 +2076,8 @@ sup { font-size: .7em; line-height: 0; }
       ["Column / row on the slides", "Location", "Oxford Economics series", "Type"].map(H).concat(years.map(y => H(String(y))), [H("Source release"), H("Levels not printed in the release (calculated)")])];
     const ref = new Map();
     groups.forEach((g, gk) => BASES.forEach(([bk, base]) => KINDS.forEach(([kind, kindName]) => {
+      if (MACRO_ONLY.has(bk) && !g.macro) return;
+      if (bk === "civ" && kind) return;
       const src = years.map(y => oeSrc(g.locs, base, kind, y));
       if (src.every(x => x.v === null)) return;
       const rels = [...new Set(src.filter(x => x.rel).map(x => x.rel))];
@@ -2110,23 +2116,6 @@ sup { font-size: .7em; line-height: 0; }
     };
     const getter = src => (base, kind, y) => src(base, kind, y);
 
-    // ---- sheet "OE"
-    const goRows = [[{ v: "Oxford Economics data", s: XS.title }], [],
-      groupRow(["", "", "", ""], 4, "Levels (US$ m, 2023 prices)"), headRow(["Column", "Row on the slide", "Definition", "Type"], 4)];
-    Object.entries(cols).forEach(([c, l]) => {
-      const gk = l.join("|");
-      Object.entries(GO_ROWS).forEach(([row, [seg, kind]]) => {
-        const vals = years.map(y => l.length ? OE_SERIES[seg]((b, k, yy) => oeSrc(l, b, k, yy).v, kind, y) : null);
-        const pvals = !prev ? null : prev.pub ? pubTrio(prev.pub.go[c], row)
-          : l.length ? trio3(years.map(y => OE_SERIES[seg]((b, k, yy) => prev.bridge.oeSrc(l, b, k, yy).v, kind, y))) : null;
-        const r = goRows.length + 1;
-        const def = seg === "res" ? "Single family (else residential total − multifamily)" : "Commercial (offices, retail, hotels) + multifamily";
-        goRows.push([COL_NAME[c], ROW_NAME[row], def, KINDS.find(k => k[0] === kind)[1]]
-          .concat(years.map((y, i) => l.length ? segCell(gk, seg, kind, i, vals[i]) : null),
-            growthBlock(r, 4, vals, [0, 1, 2].map(k => data.V[`go:${c}:${row}:${k}`]), pvals)));
-      });
-    });
-
     // ---- sheet "Dodge": key, vertical, segment flags (total, residential, commercial), years
     const DY0 = 5;
     const dyc = i => colL(DY0 + i);
@@ -2151,14 +2140,94 @@ sup { font-size: .7em; line-height: 0; }
     const dLast = dRows.length;
     dRows.push([], groupRow(["", "", "", "", ""], DY0, "Sum of the verticals (US$ thousands)"), headRow(["", "Row on the slide", "", "", ""], DY0));
     const prevDodge = prev ? prev.dodge : null;
-    [["DODGE | total const.", "total", "C", "dodge_total"], ["DODGE | residential¹", "res", "D", "dodge_res"], ["DODGE | commercial²", "com", "E", "dodge_non"]].forEach(([label, sg, flag, id]) => {
+    const dRow = {};
+    const DSLIDE = { total: "mi:us_dtot", com: "mi:us_val" };
+    [["DODGE | construction total", "total", "C", "dodge_total"], ["DODGE | residential¹", "res", "D", "dodge_res"], ["DODGE | commercial² - value", "com", "E", "dodge_non"]].forEach(([label, sg, flag, id]) => {
       const vals = years.map(y => data.dodge ? dodgeVal(data.dodge, DODGE_SEG[sg], y) : null);
       const pvals = prev && prev.pub ? pubTrio(prev.pub.dodge, id) : prevDodge ? trio3(years.map(y => dodgeVal(prevDodge, DODGE_SEG[sg], y))) : null;
       const r = dRows.length + 1;
+      dRow[sg] = r;
       dRows.push(["", { v: label, s: XS.bold }, "", "", ""].concat(
         years.map((y, i) => ({ v: vals[i] ?? "", f: `SUMPRODUCT($${flag}$${dFirst}:$${flag}$${dLast},${dyc(i)}$${dFirst}:${dyc(i)}$${dLast})`, s: XS.intb })),
-        growthBlock(r, DY0, vals, [0, 1, 2].map(k => data.V[`go:us:${id}:${k}`]), pvals)));
+        growthBlock(r, DY0, vals, [null, DSLIDE[sg] ? data.V[DSLIDE[sg]] : null, null], pvals)));
     });
+
+    // ---- sheet "Macro indicators": every figure of the macroeconomic indicators slide, rebuilt from the OE and Dodge data
+    const prevMac = !prev ? null : prev.pub ? prev.pub.macro || null : prev.M || null;
+    const CHIP_NAME = { sp: "strongly positive", p: "positive", n: "neutral", ng: "negative", sn: "strongly negative", na: "n/a" };
+    const refCell = (gk, bk, kind, i) => ref.has(`${gk}|${bk}|${kind}`) ? OED + yc(i) + ref.get(`${gk}|${bk}|${kind}`) : null;
+    // levels: a sum of OE data cells (all present, else blank)
+    const sumCell = (parts, i, val) => {
+      const cells = parts.map(([gk, bk, kind]) => refCell(gk, bk, kind, i));
+      const f = cells.every(Boolean) ? `IF(AND(${cells.map(c => `ISNUMBER(${c})`).join(",")}),${cells.join("+")},"")` : '""';
+      return { v: val === null || val === undefined ? "" : val, f, s: XS.num };
+    };
+    const euG = (b, k, y) => oeSrc(MACRO_EU, b, k, y).v, usG = (b, k, y) => oeSrc(GO_COLS.us, b, k, y).v;
+    const add = (...xs) => xs.every(x => x !== null && x !== undefined) ? xs.reduce((a, b) => a + b, 0) : null;
+    const MY = [Y - 1, Y, Y + 1, Y + 2, Y + 3, Y + 4];            // levels shown: ’Y-1 … ’Y+4
+    const MI = MY.map(y => years.indexOf(y));
+    const M0 = 4;                                                  // first level column
+    const mc = (j, r) => colL(M0 + j) + r;
+    const y5 = "’" + String(Y).slice(2) + "-’" + String(Y + 4).slice(2);
+    const mHead1 = ["", "", "", ""].map(G).concat([G("Levels (OE: US$ m, 2023 prices; Dodge: US$ thousands)")], MY.slice(1).map(() => G("")),
+      [G(`New version (${qLabel(data.q)})`), G(""), G("Shown on the slide"), G(""), G("vs. last QBR (slide)"), G(""), G(`Previous version (${prevName})`), G(""), G("Variation (points)"), G(""), G("Note")]);
+    const mHead2 = ["Region", "Row on the slide", "Source", "Definition"].map(H).concat(MY.map(y => H(String(y))),
+      [String(Y), y5 + " CAGR", String(Y), y5, String(Y), y5, String(Y), y5, String(Y), y5, ""].map(H));
+    const macRows = [[{ v: `Macroeconomic indicators ${Y} | building`, s: XS.title }],
+      [{ v: `Growth ${Y} vs. ${Y - 1} and CAGR ${Y}-${Y + 4}, rebuilt with formulas from the "OE data" and "Dodge" sheets. Europe = EC-19 (19 Euroconstruct countries).`, s: XS.small }],
+      mHead1, mHead2];
+    const macroRow = (region, label, source, def, id, levelCells, levels) => {
+      const r = macRows.length + 1;
+      const has = !!levelCells;
+      const g = has ? growth(levels[1], levels[0]) : null, c5 = has ? cagr(levels[5], levels[1], 4) : null;
+      const now = has ? [
+        { v: g === null ? "" : g / 100, f: `IFERROR(${mc(1, r)}/${mc(0, r)}-1,"")`, s: XS.pctb },
+        { v: c5 === null ? "" : c5 / 100, f: `IFERROR((${mc(5, r)}/${mc(1, r)})^(1/4)-1,"")`, s: XS.pctb }] : [{ v: "", s: XS.pctb }, { v: "", s: XS.pctb }];
+      const sl = [data.V["mi:" + id], data.V["mi:" + id + ":5y"]].map(v => ({ v: pptText(v), s: XS.ppt }));
+      const ch = ["mi:" + id, "mi:" + id + ":5y"].map(k => ({ v: CHIP_NAME[data.chips[k]] || "", s: XS.text }));
+      const pv = ["", ":5y"].map(sfx => { const x = prevMac ? prevMac[id + sfx] : null; return { v: x === null || x === undefined || (prevMac.oldDefs || []).includes(id) ? "" : x / 100, s: XS.input }; });
+      const base = M0 + MY.length;
+      const vr = [0, 1].map(k => { const a = colL(base + k) + r, b = colL(base + 6 + k) + r;
+        const av = now[k].v, bv = pv[k].v;
+        return { v: av !== "" && bv !== "" ? (av - bv) * 100 : "", f: `IF(AND(ISNUMBER(${a}),ISNUMBER(${b})),(${a}-${b})*100,"")`, s: XS.pt }; });
+      // a slide figure that differs from the data was set by hand for this report (qbr_published.js)
+      const manual = has && g !== null && pptText(data.V["mi:" + id]) !== fmtEm(g) ? `slide figure set by hand (data: ${fmtEm(g)})` : "";
+      const oldDefs = prevMac && (prevMac.oldDefs || []).includes(id) ? "previous version on other definitions: not compared" : "";
+      macRows.push([region, label, source, def].concat(has ? levelCells : MY.map(() => ""), now, sl, ch, pv, vr, [[manual, oldDefs].filter(Boolean).join("; ")]));
+    };
+    const oeRow = (region, label, def, id, parts, valOf) => {
+      const lv = MY.map(valOf);
+      macroRow(region, label, "OE", def, id, MI.map((i, j) => parts === "res" || parts === "com"
+        ? segCell(region === "USA" ? USK : EUK, parts, "", i, lv[j]) : sumCell(parts, i, lv[j])), lv);
+    };
+    const inputRow = (region, label, source, def, id) => macroRow(region, label, source, def, id, null, null);
+    // Europe
+    [["", "construction total"], ["New", "new build"], ["Renovation", "renovation"]].forEach(([k, label], n) =>
+      oeRow("Europe", label, `Residential total + non-residential building total (${k ? KINDS.find(x => x[0] === k)[1].toLowerCase() : "total"})`,
+        ["eu_tot", "eu_new", "eu_reno"][n], [[EUK, "res", k], [EUK, "nonTot", k]], y => add(euG(OE.res, k, y), euG(OE.nonTot, k, y))));
+    oeRow("Europe", "residential¹", "Single family (else residential total − multifamily)", "eu_res", "res", y => OE_SERIES.res(euG, "", y));
+    oeRow("Europe", "commercial²", "Commercial (offices, retail, hotels) + multifamily", "eu_non", "com", y => OE_SERIES.com(euG, "", y));
+    inputRow("Europe", "construction total", "EC", "Euroconstruct, 19 countries (entered from the EC summary tables)", "ec_tot");
+    inputRow("Europe", "residential", "EC", "Euroconstruct, 19 countries", "ec_res");
+    inputRow("Europe", "non-residential", "EC", "Euroconstruct, 19 countries", "ec_non");
+    inputRow("Europe", "heat pumps", "EHI", "European Heating Industry, heat pumps " + pptText(data.V["mi:hp:period"]) + " y/y", "hp");
+    // USA
+    oeRow("USA", "construction total", "Residential total + non-residential building total + civil engineering total", "us_tot",
+      [[USK, "res", ""], [USK, "nonTot", ""], [USK, "civ", ""]], y => add(usG(OE.res, "", y), usG(OE.nonTot, "", y), usG(OE.civ, "", y)));
+    const dodgeRow = (label, sg, id) => {
+      const lv = MY.map(y => data.dodge ? dodgeVal(data.dodge, DODGE_SEG[sg], y) : null);
+      macroRow("USA", label, "DODGE", sg === "total" ? "All verticals (Dodge sheet)" : "Building verticals except single family and manufacturing (Dodge sheet)", id,
+        data.dodge ? MI.map((i, j) => ({ v: lv[j] ?? "", f: `'Dodge'!${dyc(i)}${dRow[sg]}`, s: XS.int })) : null, lv);
+    };
+    dodgeRow("construction total", "total", "us_dtot");
+    {
+      const da = data.dodge && data.dodge.area ? { years: data.dodge.areaYears, rows: data.dodge.area } : null;
+      const lv = MY.map(y => da ? dodgeVal(da, DODGE_SEG.com, y) : null);
+      macroRow("USA", "commercial² - area", "DODGE", "Floor area of the commercial building types (Dodge area table; values, no formula)", "us_area",
+        da ? lv.map(v => ({ v: v ?? "", s: XS.int })) : null, lv);
+    }
+    dodgeRow("commercial² - value", "com", "us_val");
+    oeRow("USA", "commercial²", "Commercial (offices, retail, hotels) + multifamily", "us_oe", "com", y => OE_SERIES.com(usG, "", y));
 
     // ---- sheet "EMEA market": market = residential + commercial, growth of the two years on the slide
     const ey = [Y - 2, Y - 1, Y];
@@ -2197,8 +2266,8 @@ sup { font-size: .7em; line-height: 0; }
         : `${qLabel(prev.q)} report (Oxford Economics ${fmtDate(prev.oe.date)}${prev.dodge ? ", Dodge to " + qLabel(prev.dodge.quarter) : ""})`),
       kv("Prepared on", fmtDate(today)), [],
       section("Contents"),
-      kv("OE", "Oxford Economics growth outlook figures, with the variation vs. the previous version"),
-      kv("Dodge", "Dodge (US) verticals and the three Dodge rows, with the variation vs. the previous version"),
+      kv("Macro indicators", "Macroeconomic indicators slide: every figure rebuilt from the data, with the variation vs. the previous QBR"),
+      kv("Dodge", "Dodge (US) verticals and the Dodge rows of the slide, with the variation vs. the previous version"),
       kv("EMEA market", "EMEA performance: market growth per country"),
       kv("Sources", "Releases and files behind the figures"),
       kv("OE data", "Every Oxford Economics series used, per country"),
@@ -2211,7 +2280,10 @@ sup { font-size: .7em; line-height: 0; }
       kv("File(s)", data.oe ? data.oe.file : "—"),
       kv("Older releases used", data.fallback.length ? data.fallback.map(relName).join("; ") : "None"),
       kv("Measure", "Construction work done, US$ m at 2023 prices (levels and % change y/y)"),
-      kv("Series", "Residential – Single Family, Total, Multi Family; Non-Residential Building – Commercial (new build, renovation, total)"), [],
+      kv("Series", "Residential – Single Family, Total, Multi Family; Non-Residential Building – Commercial, Total; Civil Engineering – Total (USA)"), [],
+      section("Euroconstruct and EHI"),
+      kv("Euroconstruct", pptText(data.V["mi:ec_tot"]) ? manVal(data.q, "mi:ecSrc", "—") + " (figures entered from the summary tables)" : "—"),
+      kv("EHI", manVal(data.q, "mi:ehiSrc", "—")), [],
       section("Dodge (US)"),
       kv("Export", data.dodge ? data.dodge.file : "—"),
       kv("Actuals to", data.dodge ? qLabel(data.dodge.quarter) : "—"),
@@ -2224,7 +2296,7 @@ sup { font-size: .7em; line-height: 0; }
     const lev = years.map(() => 12), g3 = [10, 10, 13];
     return [
       { name: "Cover", cols: coverCols, rows: cover, grid: false, tab: RED, logo, heights: { 1: 14, 2: 22, 3: 34, 4: 22, 5: 14, 6: 10 } },
-      { name: "OE", cols: [12, 24, 44, 11].concat(lev, g3, g3, g3, g3), rows: goRows, freeze: [4, 4] },
+      { name: "Macro indicators", cols: [10, 22, 9, 52].concat(MY.map(() => 13), [10, 12, 10, 10, 16, 16, 10, 10, 10, 10, 40]), rows: macRows, freeze: [4, 4] },
       { name: "Dodge", cols: [7, 26, 12, 12, 12].concat(lev.map(() => 15), g3, g3, g3, g3), rows: dRows, freeze: [2, 3] },
       { name: "EMEA market", cols: [16, 36, 2, 14].concat(ey.map(() => 13), [12, 12, 12, 12]), rows: emRows, freeze: [4, 3] },
       { name: "Sources", cols: coverCols, rows: sources, grid: false, tab: RED, logo, heights: { 1: 14, 2: 22, 3: 34, 4: 22, 5: 14, 6: 10 } },
