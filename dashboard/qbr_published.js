@@ -116,3 +116,35 @@ window.HFC_EXT_DATA = {
     ]
   }
 };
+
+/* Verticals slides ("focus on the key verticals with one Aalberts offering | EMEA / US"), typed from the QBR deck.
+ * Per row: vertical, product line, market forecast (growth of the year), source, initiative, customer, financial targets.
+ * "\n" = line break in the cell. Customer logos of the US deck are written as names. Figures stay editable on the page. */
+(function () {
+  const rows = {
+    emea: [
+      ["Healthcare", "Flamco, Sentinel, UWS", "+3%", "Euroconstruct", "Appoint a Vertical Leader asap. Drive locally pro-actively by project sales & specification team", "NHS, Quironsalud, Ramsay Health Care, BAM", "1.5m EUR\n+20% sales increase"],
+      ["Data Centres", "Flamco, Sentinel, UWS", "+20%", "CBRE", "Support Central DC Team locally by EMEA teams, reactively\nCooling the future + Aalberts brochure", "Evinox, AWS, Mercury, Buro Happold", "4.1m EUR\n+30% sales increase"],
+      ["Hospitality", "Flamco, Sentinel, UWS", "+15%", "Lodging Econometrics", "Appoint a Vertical Leader asap. Drive locally pro-actively by project sales & specification team", "NH group, Marriott, REVO group", "TBD"],
+      ["Retail", "Flamco, Sentinel, UWS", "+0.5%", "Euroconstruct", "Appoint a Vertical Leader asap. Drive locally pro-actively in D/F/CEE as a priority", "Aldi, Lidl, Carrefour, Tesco", "1.5m EUR"],
+      ["DHC", "Flamco, Sentinel, UWS", "+0.5%", "Euroconstruct", "Drive locally (in D/F/CEE/Nordics) by specialist specification and engineering teams together with competence centre in Poland", "Stadtwerke Chemnitz, Stadtwerke Dresden, Dalkia, Engie, HVC", "6m EUR"]
+    ],
+    us: [
+      ["Healthcare", "Nexus & Flamco", "+6.2%", "AIA", "Develop Flamco in the market\nImprove Rep network\nMarketing campaign", "IU Health, Community Health Network, Warren General", "8.0M\n15% org. growth\n15% sales increase"],
+      ["Data Centres", "Nexus & Flamco", "+32%", "Dodge", "Connect with key engineers and owners\nFocus Rep network\nNew products / technologies\nIndustry specific trade shows / marketing", "QTS, Aligned, Vantage, Google", "17M\n580% org. growth & sales increase"],
+      ["Hospitality", "Nexus & Flamco", "+6%", "AIA", "Test use case with Marriott (white paper)\nDevelop Hilton connection / account\nImprove Rep network\nConfirm opportunity to package", "Hollywood Casino Amphitheatre, Marriott, Hilton", "5.0M\n15% org. growth\n15% sales increase"],
+      ["Education", "Nexus & Flamco", "+3 - 4%", "AIA", "Partner for case studies (Vacumat)\nImprove Rep network\nConfirm opportunity to package", "University of South Florida, Texas A&M University, Brown University", "10.0M\n10% org. growth\n10% sales increase"],
+      ["Government", "Nexus & Flamco", "+2%", "AIA", "Local production / Buy America\nLeverage Rep network in key areas (DC)", "NIH, VA, NY Power Authority", "5.0M\n10% org. growth\n10% sales increase"]
+    ]
+  };
+  const foot = {
+    emea: "Sources: EUROCONSTRUCT Summer 2026; Oxford Economics; CBRE European Data Centres Outlook 2026; Lodging Econometrics Europe 2026. Market growth based on construction output and sector development indicators.",
+    us: "Source: AIA Consensus Construction Forecast, July 2026; Dodge Construction Forecast. 2026 forecast vs. 2025, US construction spending. Please note all financial numbers here are in USD."
+  };
+  const keys = ["vert", "prod", "mkt", "src", "init", "cust", "tgt"], vt = {};
+  Object.entries(rows).forEach(([reg, rr]) => {
+    rr.forEach((row, i) => row.forEach((v, k) => { vt[`vt:${reg}:${i + 1}:${keys[k]}`] = v; }));
+    vt[`vt:${reg}:foot`] = foot[reg];
+  });
+  ["2026Q3", "2026Q4"].forEach(q => Object.assign(window.HFC_QBR_INPUTS[q], vt));
+})();

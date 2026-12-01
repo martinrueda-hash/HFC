@@ -259,6 +259,7 @@ sup { font-size: .7em; line-height: 0; }
 .qs-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .qs-layer { position: absolute; inset: 0; font-family: var(--font); color: #191919; line-height: 1.2; }
 .qb { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; }
+.qb .qp span { white-space: pre-line; }
 .qp { white-space: pre-wrap; }
 .qb.tight .qp { line-height: 0.98; }
 .qchip, .qarrow { position: absolute; height: auto; overflow: visible; }
@@ -1603,6 +1604,17 @@ sup { font-size: .7em; line-height: 0; }
   }
 
   // a published report (qbr_published.js): every figure as on the presented slides
+  const VT_KEYS = ["vert", "prod", "mkt", "src", "init", "cust", "tgt"];
+  function vtFill(q, Y, V, T) {
+    ["emea", "us"].forEach(reg => {
+      T["vt_" + reg] = { y: String(Y), yQ: "’" + String(Y).slice(2) };
+      for (let r = 1; r <= 5; r++) VT_KEYS.forEach(k => {
+        const id = `vt:${reg}:${r}:${k}`, t = manVal(q, id, "");
+        V[id] = { text: t, kind: k === "mkt" || k === "tgt" ? "man" : "text", id };
+      });
+      V[`vt:${reg}:foot`] = { text: manVal(q, `vt:${reg}:foot`, "Sources: …"), kind: "text", id: `vt:${reg}:foot` };
+    });
+  }
   function pubReport(q, pub, prevQ) {
     const Y = Number(q.slice(0, 4)), y2 = n => "’" + String(n).slice(2);
     const V = {}, T = { growth: {}, emea: {} }, chips = {}, arrows = {};
@@ -1627,6 +1639,7 @@ sup { font-size: .7em; line-height: 0; }
       y: String(Y), titleTail: " | market environment EMEA" });
     const pm = pub.macro || {};
     macroFill(q, Y, V, chips, T, pm, null, null, pm.oeDate || null, pm.dodgeDate || null);
+    vtFill(q, Y, V, T);
     return { q, oe: null, dodge: null, pub, prevQ, prevOe: null, V, T, chips, arrows, bridge: null, fallback: [] };
   }
 
@@ -1757,6 +1770,7 @@ sup { font-size: .7em; line-height: 0; }
     if (prevPub && prevPub.macro) prevM = prevPub.macro;
     else if (prevOe && prevOe.id !== oe.id) prevM = macroCompute((l, b, k, y) => oeVal(prevOe, l, b, k, y), pickRel(r.dodge, "dodge", prevQ.q), Y);
     macroFill(q, Y, V, chips, T, M, prevM, prevQ, oe ? oe.date : null, dodge ? dodge.exported : null);
+    vtFill(q, Y, V, T);
     Object.assign(T.emea, { y: String(Y), titleTail: " | market environment EMEA", y1: String(Y - 1), y2: String(Y), yS: String(Y).slice(2),
       src: `Source: Oxford Economics, ${relMonth(oe)} release, construction work done (residential + commercial incl. multifamily).`,
       notes: "Note: Nordics = Sweden, Norway, Denmark, Finland." });
@@ -1811,7 +1825,7 @@ sup { font-size: .7em; line-height: 0; }
       const [fill, path] = CHIP[t];
       return `<svg class="qchip" viewBox="0 0 24 24" style="left:${ch.x / TPL.slideW * 100}%;top:${(ch.py ?? ch.y) / TPL.slideH * 100}%;width:${ch.w / TPL.slideW * 100}%" aria-label="${t}"><circle cx="12" cy="12" r="12" fill="${fill}"/><path d="${path}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     }).join("");
-    else extra = sl.arrows.map(a => {
+    else extra = (sl.arrows || []).map(a => {
       const d = data.arrows[a.row + ":" + a.col];
       const editable = a.col === "fy";
       if (!d && !editable) return "";
@@ -1843,7 +1857,8 @@ sup { font-size: .7em; line-height: 0; }
       inner = at >= 0 ? inner.slice(0, at) + hl + inner.slice(at) : inner + hl;
     }
     open = `<a:rPr${attrs}>${inner}</a:rPr>`;
-    return `<a:r>${open}<a:t>${xmlEsc(v.text)}</a:t></a:r>`;
+    // a line break in the text (verticals slides) becomes a line break in the cell
+    return String(v.text).split("\n").map(t => `<a:r>${open}<a:t>${xmlEsc(t)}</a:t></a:r>`).join("<a:br/>");
   }
   function fillXml(xml, key, data, ids) {
     const sl = TPL.slides[key];
@@ -1917,7 +1932,7 @@ sup { font-size: .7em; line-height: 0; }
     const files = await unzipAll(buf), dec = new TextDecoder(), enc = new TextEncoder();
     let counter = 0;
     const ids = { base: 90000, next: () => counter++ };
-    ["macro", "emea", "growth"].filter(k => TPL.slides[k]).forEach(key => {
+    ["macro", "emea", "vt_emea", "vt_us", "growth"].filter(k => TPL.slides[k]).forEach(key => {
       const f = files.find(x => x.name === TPL.slides[key].file);
       f.data = enc.encode(fillXml(dec.decode(f.data), key, data, ids));
     });
@@ -2375,7 +2390,7 @@ sup { font-size: .7em; line-height: 0; }
       <span>Variation vs.: <b>${data.prevQ ? qLabel(data.prevQ.q) : "no previous report"}</b>${data.prevPub ? " (as published)" : data.prevOe && data.oe && data.prevOe.id === data.oe.id ? " (same release: neutral)" : ""}</span></div>`;
     body.innerHTML = `<div class="qbar">${meta}<span class="spacer"></span><button type="button" class="btn" id="qbrExcel"${data.pub ? ' disabled title="This report shows the figures as published: there is no data to rebuild them from"' : ' title="Workbook that rebuilds every figure of the two slides from the Oxford Economics and Dodge data, with formulas"'}>Excel data bridge (.xlsx)</button><button type="button" class="btn primary" id="qbrExport">Export to PowerPoint (.pptx)</button></div>
       <span class="msg" id="qbrMsg" role="status"></span>
-      <div class="qpreview"><span class="hdr-t">Preview</span>${["macro", "emea", "growth"].filter(k => TPL.slides[k]).map(k => slidePreview(k, data)).join("")}</div>`;
+      <div class="qpreview"><span class="hdr-t">Preview</span>${["macro", "emea", "vt_emea", "vt_us", "growth"].filter(k => TPL.slides[k]).map(k => slidePreview(k, data)).join("")}</div>`;
     document.getElementById("qbrExport").addEventListener("click", () => exportPptx(reportData(qTab, quarterList())));
     document.getElementById("qbrExcel").addEventListener("click", () => exportBridge(reportData(qTab, quarterList())));
     body.querySelectorAll("[contenteditable][data-id]").forEach(el => {

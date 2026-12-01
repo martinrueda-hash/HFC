@@ -721,6 +721,69 @@ def build_macro_slide():
     xml = re.sub(r"<p:custDataLst>.*?</p:custDataLst>", "", xml, flags=re.S)
     return xml, boxes, chips
 
+VT_COLS = [("vert", "Vertical", 1300000), ("prod", "Product Line", 950000), ("mkt", "Market {{t:yQ}} forecast", 1000000), ("src", "Source", 1300000),
+           ("init", "Initiative", 2850000), ("cust", "Customer", 2250000), ("tgt", "Financial targets {{t:y}}", 1450000)]
+VT_ROWS = 5
+
+def build_vertical_slide(reg, region_name):
+    """'focus on the key verticals with one Aalberts offering | <region>': a table of verticals (editable text cells)."""
+    with zipfile.ZipFile(DECK) as z:
+        src = z.read(f"ppt/slides/slide{SLIDE_EMEA}.xml").decode()
+    tree_a = src.index("</p:grpSpPr>", src.index("<p:spTree>")) + len("</p:grpSpPr>")
+    tree_b = src.index("</p:spTree>")
+    keep = {}
+    for nm in ("Title 3", "Text Placeholder 29", "Text Placeholder 5", "Text Placeholder 6", "Slide Number Placeholder 1"):
+        a, b = find_shape(src, nm)
+        keep[nm] = re.sub(r"<a:extLst>.*?</a:extLst>", "", src[a:b], flags=re.S)
+    boxes = []
+    RED, DARK = "CE0E2D", "191919"
+    def rpr(sz=1100, b=False, color=None):
+        fill = f'<a:solidFill><a:srgbClr val="{color}"/></a:solidFill>' if color else ""
+        return f'<a:rPr lang="en-GB" sz="{sz}" b="{1 if b else 0}" dirty="0">{fill}</a:rPr>'
+    title = set_paragraphs(keep["Title 3"], [f"<a:p><a:r>{rpr(2000, False, RED)}<a:t>focus on the key verticals with one Aalberts offering | {region_name}</a:t></a:r></a:p>"])
+    right = set_paragraphs(keep["Text Placeholder 6"], [make_para(paragraphs(keep["Text Placeholder 6"])[0], [("vertical update", None)])])
+    srcph = keep["Text Placeholder 29"]
+    tight = '<a:pPr><a:lnSpc><a:spcPts val="960"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="0"/></a:spcAft></a:pPr>'
+    srcph = set_paragraphs(srcph, [f'<a:p>{tight}<a:r>{rpr(900)}<a:t>{{{{v:vt:{reg}:foot}}}}</a:t></a:r></a:p>'])
+    bp = re.search(r'<a:bodyPr\b[^>]*?(/>|>.*?</a:bodyPr>)', srcph, re.S)
+    srcph = srcph[:bp.start()] + '<a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0" anchor="t"><a:normAutofit/></a:bodyPr>' + srcph[bp.end():]
+    sx, sy, sw, sh = xfrm(srcph)
+    srcph = srcph.replace(f'<a:off x="{sx}" y="{sy}"/><a:ext cx="{sw}" cy="{sh}"/>', f'<a:off x="{sx}" y="{sy - 40000}"/><a:ext cx="11380000" cy="{sh + 40000}"/>', 1)
+    boxes.append({"id": f"vt:{reg}:foot", **box(xfrm(srcph), [{"algn": "l", "runs": [{"t": f"{{{{v:vt:{reg}:foot}}}}", "sz": 9, "b": False, "c": None, "base": False}]}], "t", (0, 0, 0, 0)), "srcSz": 9, "tight": True})
+    # table: header (no fill), then grey rows separated by white lines, as on the EMEA slide
+    X0, Y0, HH, RH = 540000, 900000, 560000, 860000
+    widths = [w for _, _, w in VT_COLS]
+    xs = [X0 + sum(widths[:i]) for i in range(len(widths))]
+    GREY = '<a:solidFill><a:srgbClr val="F2F2F2"/></a:solidFill>'
+    W = lambda side: f'<a:ln{side} w="76200"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln{side}>'
+    def cell(runs, fill, algn="ctr"):
+        ppr = f'<a:pPr algn="{algn}"><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="0"/></a:spcAft><a:buNone/></a:pPr>'
+        body = "".join(f"<a:r>{r}<a:t>{t}</a:t></a:r>" for t, r in runs) or '<a:endParaRPr lang="en-GB" sz="1100" dirty="0"/>'
+        return (f'<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p>{ppr}{body}</a:p></a:txBody>'
+                f'<a:tcPr marL="72000" marR="72000" marT="36000" marB="36000" anchor="ctr">{W("L")}{W("R")}{W("T")}{W("B")}{fill}</a:tcPr></a:tc>')
+    rows_xml = ['<a:tr h="%d">' % HH + "".join(cell([(t, rpr(1100, True, DARK))], "<a:noFill/>") for _, t, _ in VT_COLS) + "</a:tr>"]
+    for ci, (k, t, w) in enumerate(VT_COLS):
+        if "{{" in t:
+            boxes.append({"id": f"vt:{reg}:hdr:{k}", **box((xs[ci], Y0, w, HH), [{"algn": "ctr", "runs": [{"t": t, "sz": 11, "b": True, "c": None, "base": False}]}], "ctr", (72000, 36000, 72000, 36000))})
+    y = Y0 + HH
+    for r in range(1, VT_ROWS + 1):
+        cells = ""
+        for ci, (k, _, w) in enumerate(VT_COLS):
+            vid = f"vt:{reg}:{r}:{k}"
+            bold = k == "vert"
+            algn = "l" if (k == "init" and reg == "us") else "ctr"
+            cells += cell([("{{v:%s}}" % vid, rpr(1100, bold, DARK))], GREY, algn)
+            boxes.append({"id": vid, **box((xs[ci], y, w, RH), [{"algn": algn, "runs": [{"t": "{{v:%s}}" % vid, "sz": 11, "b": bold, "c": None, "base": False}]}], "ctr", (72000, 36000, 72000, 36000))})
+        rows_xml.append(f'<a:tr h="{RH}">{cells}</a:tr>')
+        y += RH
+    tbl = (f'<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="7001" name="Verticals table"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>'
+           f'<p:xfrm><a:off x="{X0}" y="{Y0}"/><a:ext cx="{sum(widths)}" cy="{HH + VT_ROWS * RH}"/></p:xfrm>'
+           f'<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr/><a:tblGrid>{"".join(f"<a:gridCol w=\"{w}\"/>" for w in widths)}</a:tblGrid>{"".join(rows_xml)}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>')
+    body = title + keep["Text Placeholder 5"] + right + srcph + keep["Slide Number Placeholder 1"] + tbl
+    xml = src[:tree_a] + body + src[tree_b:]
+    xml = re.sub(r"<p:custDataLst>.*?</p:custDataLst>", "", xml, flags=re.S)
+    return xml, boxes
+
 macro_xml, macro_boxes, macro_chips = build_macro_slide()
 slides_dir = un / "ppt/slides"
 n_new = max(int(re.search(r"\d+", p.stem).group()) for p in slides_dir.glob("slide*.xml")) + 1
@@ -742,6 +805,28 @@ new_sid = max(int(i) for i in re.findall(r'<p:sldId id="(\d+)"', pres)) + 1
 pres = re.sub(r"(<p:sldId [^>]*/>)(?!.*<p:sldId )", lambda m: m.group(1) + f'<p:sldId id="{new_sid}" r:id="{new_rid}"/>', pres, count=1, flags=re.S)
 (un / "ppt/presentation.xml").write_text(pres)
 spec["slides"]["macro"] = {"file": f"ppt/slides/{f_macro.name}", "boxes": macro_boxes, "chips": macro_chips, "chipXml": chip_xml}
+
+# ---------------------------------------------------------------- verticals slides (EMEA, US)
+f_vt = {}
+for reg, region_name in (("emea", "EMEA"), ("us", "US")):
+    vxml, vboxes = build_vertical_slide(reg, region_name)
+    n_new = max(int(re.search(r"\d+", p.stem).group()) for p in slides_dir.glob("slide*.xml")) + 1
+    fv = slides_dir / f"slide{n_new}.xml"
+    fv.write_text(vxml)
+    (un / f"ppt/slides/_rels/{fv.name}.rels").write_text(
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        f'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="{lay}"/></Relationships>')
+    ct = (un / "[Content_Types].xml").read_text()
+    (un / "[Content_Types].xml").write_text(ct.replace("</Types>", f'<Override PartName="/ppt/slides/{fv.name}" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/></Types>'))
+    prels = (un / "ppt/_rels/presentation.xml.rels").read_text()
+    rid = "rId" + str(max(int(i) for i in re.findall(r'Id="rId(\d+)"', prels)) + 1)
+    (un / "ppt/_rels/presentation.xml.rels").write_text(prels.replace("</Relationships>", f'<Relationship Id="{rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/{fv.name}"/></Relationships>'))
+    pres = (un / "ppt/presentation.xml").read_text()
+    sid = max(int(i) for i in re.findall(r'<p:sldId id="(\d+)"', pres)) + 1
+    pres = re.sub(r"(<p:sldId [^>]*/>)(?!.*<p:sldId )", lambda m: m.group(1) + f'<p:sldId id="{sid}" r:id="{rid}"/>', pres, count=1, flags=re.S)
+    (un / "ppt/presentation.xml").write_text(pres)
+    f_vt[reg] = fv
+    spec["slides"]["vt_" + reg] = {"file": f"ppt/slides/{fv.name}", "boxes": vboxes}
 
 # ---------------------------------------------------------------- EMEA slide title, in the macro slide's style
 x = f_emea.read_text()
@@ -780,7 +865,8 @@ prels = (un / "ppt/_rels/presentation.xml.rels").read_text()
 rid_for = lambda f: re.search(rf'Id="(rId\d+)"[^>]*Target="slides/{f.name}"', prels).group(1)
 sid_for = lambda rid: re.search(rf'<p:sldId id="(\d+)" r:id="{rid}"/>', pres).group(1)
 r_m, r_e, r_g = rid_for(f_macro), rid_for(f_emea), rid_for(f_growth)
-lst = f'<p:sldIdLst><p:sldId id="{sid_for(r_m)}" r:id="{r_m}"/><p:sldId id="{sid_for(r_e)}" r:id="{r_e}"/></p:sldIdLst>'
+r_v = [rid_for(f_vt["emea"]), rid_for(f_vt["us"])]
+lst = f'<p:sldIdLst><p:sldId id="{sid_for(r_m)}" r:id="{r_m}"/><p:sldId id="{sid_for(r_e)}" r:id="{r_e}"/>' + "".join(f'<p:sldId id="{sid_for(r)}" r:id="{r}"/>' for r in r_v) + "</p:sldIdLst>"
 pres = re.sub(r"<p:sldIdLst>.*?</p:sldIdLst>", lst, pres, count=1, flags=re.S)
 (un / "ppt/presentation.xml").write_text(pres)
 prels = re.sub(rf'<Relationship Id="{r_g}"[^>]*/>', "", prels)
@@ -807,7 +893,7 @@ tmpl_bytes = tmpl.getvalue()
 # ---------------------------------------------------------------- preview backgrounds (figures removed)
 blank = work / "blank"
 shutil.copytree(un, blank)
-for f, key in ((f_emea, "emea"), (f_macro, "macro")):
+for f, key in ((f_emea, "emea"), (f_macro, "macro"), (f_vt["emea"], "vt_emea"), (f_vt["us"], "vt_us")):
     x = (blank / "ppt/slides" / f.name).read_text()
     # empty every text box the preview draws itself, and drop inserted shapes
     x = re.sub(r"\{\{x:[^}]+\}\}", "", x)
@@ -842,6 +928,9 @@ shutil.copy(bgs[0], ASSETS / "qbr_bg_macro.png")
 shutil.copy(bgs[1], ASSETS / "qbr_bg_emea.png")
 spec["slides"]["macro"]["bg"] = "assets/qbr_bg_macro.png"
 spec["slides"]["emea"]["bg"] = "assets/qbr_bg_emea.png"
+for i, reg in ((2, "emea"), (3, "us")):
+    shutil.copy(bgs[i], ASSETS / f"qbr_bg_vt_{reg}.png")
+    spec["slides"]["vt_" + reg]["bg"] = f"assets/qbr_bg_vt_{reg}.png"
 # Aalberts logo (white, for red bands) for the Excel data bridge cover
 spec["logoWhitePng"] = base64.b64encode((ASSETS / "aalberts-logo-white.png").read_bytes()).decode()
 
