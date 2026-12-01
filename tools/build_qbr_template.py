@@ -815,7 +815,17 @@ def build_vertical_slide(reg, region_name, logos=None):
         pic_xml += (f'<p:pic><p:nvPicPr><p:cNvPr id="{7100 + n}" name="Customer logos {r}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
                     f'<p:blipFill><a:blip r:embed="rIdLogo{r}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
                     f'<p:spPr><a:xfrm><a:off x="{cx + (cw - pw) // 2}" y="{cy + (RH - ph) // 2}"/><a:ext cx="{pw}" cy="{ph}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>')
-    body = title + keep["Text Placeholder 5"] + right + srcph + keep["Slide Number Placeholder 1"] + tbl + pic_xml + "".join(arrow_marks)
+    # legend under the table (previous estimate in brackets, trend arrows), as on the EMEA market slide
+    ly, lh = y + 60000, 220000
+    legend = (f'<p:sp><p:nvSpPr><p:cNvPr id="7201" name="Legend previous estimate"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>'
+              f'<a:xfrm><a:off x="{X0}" y="{ly}"/><a:ext cx="{sum(widths)}" cy="{lh}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>'
+              f'<p:txBody><a:bodyPr wrap="square" lIns="91440" tIns="0" rIns="0" bIns="0" anchor="ctr"/><a:lstStyle/><a:p>'
+              f'<a:r><a:rPr lang="en-GB" sz="1000" b="1" dirty="0"><a:solidFill><a:srgbClr val="747474"/></a:solidFill></a:rPr><a:t>{{{{t:legHead}}}}</a:t></a:r>'
+              f'<a:r><a:rPr lang="en-GB" sz="1000" b="0" dirty="0"><a:solidFill><a:srgbClr val="505050"/></a:solidFill></a:rPr><a:t>{{{{t:legText}}}}</a:t></a:r></a:p></p:txBody></p:sp>')
+    boxes.append({"id": "legend", **box((X0, ly, sum(widths), lh), [{"algn": "l", "runs": [
+        {"t": "{{t:legHead}}", "sz": 10, "b": True, "c": "747474", "base": False},
+        {"t": "{{t:legText}}", "sz": 10, "b": False, "c": "505050", "base": False}]}], "ctr", (91440, 0, 0, 0))})
+    body = title + keep["Text Placeholder 5"] + right + srcph + keep["Slide Number Placeholder 1"] + tbl + pic_xml + "".join(arrow_marks) + legend
     xml = src[:tree_a] + body + src[tree_b:]
     xml = re.sub(r"<p:custDataLst>.*?</p:custDataLst>", "", xml, flags=re.S)
     return xml, boxes, arrows

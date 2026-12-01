@@ -1632,6 +1632,8 @@ sup { font-size: .7em; line-height: 0; }
     if (!ctx) return calc;
     const own = id => (QMAN[q] || {})[id] !== undefined;
     const label = ctx.prevQ ? qLabel(ctx.prevQ.q) : "";
+    // legend under the tables, as on the EMEA market slide
+    if (label) ["emea", "us"].forEach(reg => Object.assign(T["vt_" + reg], { legHead: "legend   ", legText: `(x.x%) = previous estimate from last QBR (${label}); ${Y} arrows = variation vs. last QBR` }));
     ["emea", "us"].forEach(reg => {
       let dc = null;
       const done = [], prevNote = {};
@@ -1670,10 +1672,11 @@ sup { font-size: .7em; line-height: 0; }
       if (!done.length || own(`vt:${reg}:foot`)) return;
       const left = [1, 2, 3, 4, 5].filter(r => !done.includes(r) && V[`vt:${reg}:${r}:vert`].text.trim());
       const other = left.map(r => `; ${V[`vt:${reg}:${r}:vert`].text}: ${V[`vt:${reg}:${r}:src`].text || "as last QBR"}`).join("");
-      const tail = ` Market ${T["vt_" + reg].yQ} forecast = ${Y} vs. ${Y - 1}.${label ? ` (x%) = estimate from last QBR (${label})${Object.entries(prevNote).map(([k, v]) => "; " + v.join(", ") + ": " + k).join("")}.` : ""}`;
+      const notes = Object.entries(prevNote).map(([k, v]) => ` ${v.join(", ")}: previous estimate from the ${k}.`).join("");
+      const tail = "";
       V[`vt:${reg}:foot`] = { id: `vt:${reg}:foot`, kind: "text", text: reg === "emea"
         ? `Sources: Oxford Economics (${monYY(ctx.oe.rel.date)}), construction work done by building type (real terms), 19 Euroconstruct countries${dc !== null && dc < 19 ? ` (data centres: ${dc} countries with data)` : ""}${other}.` + tail
-        : `Source: Dodge Construction Network (${monYY(ctx.dodge.exported)}), project value at start by building type (data centres: office category)${other}.` + tail + " Please note all financial numbers here are in USD." };
+        : `Source: Dodge Construction Network (${monYY(ctx.dodge.exported)}), project value at start by building type${other}.` + tail };
     });
     return calc;
   }
