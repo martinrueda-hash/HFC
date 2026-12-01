@@ -725,7 +725,7 @@ VT_COLS = [("vert", "Vertical", 1300000), ("prod", "Product Line", 950000), ("mk
            ("init", "Initiative", 2850000), ("cust", "Customer", 2250000), ("tgt", "Financial targets {{t:y}}", 1450000)]
 VT_ROWS = 5
 
-def build_vertical_slide(reg, region_name):
+def build_vertical_slide(reg, region_name, logos=None):
     """'focus on the key verticals with one Aalberts offering | <region>': a table of verticals (editable text cells)."""
     with zipfile.ZipFile(DECK) as z:
         src = z.read(f"ppt/slides/slide{SLIDE_EMEA}.xml").decode()
@@ -752,7 +752,10 @@ def build_vertical_slide(reg, region_name):
     boxes.append({"id": f"vt:{reg}:foot", **box(xfrm(srcph), [{"algn": "l", "runs": [{"t": f"{{{{v:vt:{reg}:foot}}}}", "sz": 9, "b": False, "c": None, "base": False}]}], "t", (0, 0, 0, 0)), "srcSz": 9, "tight": True})
     # table: header (no fill), then grey rows separated by white lines, as on the EMEA slide
     X0, Y0, HH, RH = 540000, 900000, 560000, 860000
+    # US: short sources, longer initiative lists
     widths = [w for _, _, w in VT_COLS]
+    if reg == "us":
+        widths[3], widths[4] = 900000, 3250000
     xs = [X0 + sum(widths[:i]) for i in range(len(widths))]
     GREY = '<a:solidFill><a:srgbClr val="F2F2F2"/></a:solidFill>'
     W = lambda side: f'<a:ln{side} w="76200"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln{side}>'
@@ -762,16 +765,23 @@ def build_vertical_slide(reg, region_name):
         return (f'<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p>{ppr}{body}</a:p></a:txBody>'
                 f'<a:tcPr marL="72000" marR="72000" marT="36000" marB="36000" anchor="ctr">{W("L")}{W("R")}{W("T")}{W("B")}{fill}</a:tcPr></a:tc>')
     rows_xml = ['<a:tr h="%d">' % HH + "".join(cell([(t, rpr(1100, True, DARK))], "<a:noFill/>") for _, t, _ in VT_COLS) + "</a:tr>"]
-    for ci, (k, t, w) in enumerate(VT_COLS):
+    for ci, (k, t, _) in enumerate(VT_COLS):
+        w = widths[ci]
         if "{{" in t:
             boxes.append({"id": f"vt:{reg}:hdr:{k}", **box((xs[ci], Y0, w, HH), [{"algn": "ctr", "runs": [{"t": t, "sz": 11, "b": True, "c": None, "base": False}]}], "ctr", (72000, 36000, 72000, 36000))})
     y = Y0 + HH
+    pics = []
     for r in range(1, VT_ROWS + 1):
         cells = ""
-        for ci, (k, _, w) in enumerate(VT_COLS):
+        for ci, (k, _, _) in enumerate(VT_COLS):
+            w = widths[ci]
             vid = f"vt:{reg}:{r}:{k}"
             bold = k == "vert"
             algn = "l" if (k == "init" and reg == "us") else "ctr"
+            if k == "cust" and logos:
+                cells += cell([], GREY)
+                pics.append((r, xs[ci], y, w))
+                continue
             cells += cell([("{{v:%s}}" % vid, rpr(1100, bold, DARK))], GREY, algn)
             boxes.append({"id": vid, **box((xs[ci], y, w, RH), [{"algn": algn, "runs": [{"t": "{{v:%s}}" % vid, "sz": 11, "b": bold, "c": None, "base": False}]}], "ctr", (72000, 36000, 72000, 36000))})
         rows_xml.append(f'<a:tr h="{RH}">{cells}</a:tr>')
@@ -779,7 +789,18 @@ def build_vertical_slide(reg, region_name):
     tbl = (f'<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="7001" name="Verticals table"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>'
            f'<p:xfrm><a:off x="{X0}" y="{Y0}"/><a:ext cx="{sum(widths)}" cy="{HH + VT_ROWS * RH}"/></p:xfrm>'
            f'<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr/><a:tblGrid>{"".join(f"<a:gridCol w=\"{w}\"/>" for w in widths)}</a:tblGrid>{"".join(rows_xml)}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>')
-    body = title + keep["Text Placeholder 5"] + right + srcph + keep["Slide Number Placeholder 1"] + tbl
+    # customer logos: one picture per row (cropped from the deck), centred in the cell, aspect kept
+    pic_xml = ""
+    for n, (r, cx, cy, cw) in enumerate(pics):
+        from PIL import Image
+        iw, ih = Image.open(logos[r - 1]).size
+        mw, mh = cw - 160000, RH - 170000
+        sc = min(mw / iw, mh / ih)
+        pw, ph = int(iw * sc), int(ih * sc)
+        pic_xml += (f'<p:pic><p:nvPicPr><p:cNvPr id="{7100 + n}" name="Customer logos {r}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
+                    f'<p:blipFill><a:blip r:embed="rIdLogo{r}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+                    f'<p:spPr><a:xfrm><a:off x="{cx + (cw - pw) // 2}" y="{cy + (RH - ph) // 2}"/><a:ext cx="{pw}" cy="{ph}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>')
+    body = title + keep["Text Placeholder 5"] + right + srcph + keep["Slide Number Placeholder 1"] + tbl + pic_xml
     xml = src[:tree_a] + body + src[tree_b:]
     xml = re.sub(r"<p:custDataLst>.*?</p:custDataLst>", "", xml, flags=re.S)
     return xml, boxes
@@ -808,15 +829,23 @@ spec["slides"]["macro"] = {"file": f"ppt/slides/{f_macro.name}", "boxes": macro_
 
 # ---------------------------------------------------------------- verticals slides (EMEA, US)
 f_vt = {}
+LOGOS = {"us": [Path(__file__).parent / "qbr_assets" / f"us_{i}.png" for i in range(1, VT_ROWS + 1)]}
 for reg, region_name in (("emea", "EMEA"), ("us", "US")):
-    vxml, vboxes = build_vertical_slide(reg, region_name)
+    vxml, vboxes = build_vertical_slide(reg, region_name, LOGOS.get(reg))
     n_new = max(int(re.search(r"\d+", p.stem).group()) for p in slides_dir.glob("slide*.xml")) + 1
     fv = slides_dir / f"slide{n_new}.xml"
     fv.write_text(vxml)
     (un / f"ppt/slides/_rels/{fv.name}.rels").write_text(
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-        f'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="{lay}"/></Relationships>')
+        f'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="{lay}"/>'
+        + "".join(f'<Relationship Id="rIdLogo{i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/vt_{reg}_logos_{i + 1}.png"/>' for i in range(len(LOGOS.get(reg, []))))
+        + '</Relationships>')
+    for i, lp in enumerate(LOGOS.get(reg, [])):
+        (un / "ppt/media").mkdir(exist_ok=True)
+        shutil.copy(lp, un / f"ppt/media/vt_{reg}_logos_{i + 1}.png")
     ct = (un / "[Content_Types].xml").read_text()
+    if 'Extension="png"' not in ct:
+        ct = ct.replace("<Default ", '<Default Extension="png" ContentType="image/png"/><Default ', 1)
     (un / "[Content_Types].xml").write_text(ct.replace("</Types>", f'<Override PartName="/ppt/slides/{fv.name}" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/></Types>'))
     prels = (un / "ppt/_rels/presentation.xml.rels").read_text()
     rid = "rId" + str(max(int(i) for i in re.findall(r'Id="rId(\d+)"', prels)) + 1)
