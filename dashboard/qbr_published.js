@@ -171,3 +171,11 @@ Object.assign(window.HFC_QBR_INPUTS["2026Q4"], {
   "vt:emea:3:mkt:fixed": "Lodging Econometrics",
   "vt:emea:3:src": "Lodging Econometrics, Europe hotel construction pipeline (rooms, Q3-’26 vs. Q3-’25, Nov-’26)"
 });
+
+/* Q4 2026, US Education and Government: the previous estimate (in brackets, and the trend arrow) is Dodge's own forecast of the
+ * 4Q2025 release instead of the AIA figure of the Q3 deck, so both figures come from the same source.
+ * "vt:<reg>:<r>:mkt:prev" = id of the Dodge release the previous estimate is computed from. */
+Object.assign(window.HFC_QBR_INPUTS["2026Q4"], {
+  "vt:us:4:mkt:prev": "dodge-2025Q4",
+  "vt:us:5:mkt:prev": "dodge-2025Q4"
+});

@@ -1634,10 +1634,17 @@ sup { font-size: .7em; line-height: 0; }
     const label = ctx.prevQ ? qLabel(ctx.prevQ.q) : "";
     ["emea", "us"].forEach(reg => {
       let dc = null;
-      const done = [];
+      const done = [], prevNote = {};
       for (let r = 1; r <= 5; r++) {
         const id = `vt:${reg}:${r}:mkt`, name = V[`vt:${reg}:${r}:vert`].text.trim();
-        const prevT = ctx.prevQ ? manVal(ctx.prevQ.q, id, "") : "";
+        let prevT = ctx.prevQ ? manVal(ctx.prevQ.q, id, "") : "";
+        // previous estimate from an earlier Dodge release of the same vertical (qbr_published.js "…:mkt:prev")
+        const prevRelId = ((window.HFC_QBR_INPUTS || {})[q] || {})[id + ":prev"];
+        const prevRel = prevRelId && ctx.dodgeAll ? ctx.dodgeAll.find(x => x.id === prevRelId) : null;
+        if (prevRel && reg === "us" && VT_DODGE[name]) {
+          const f = k => VT_DODGE[name].includes(k), pg = growth(dodgeVal(prevRel, f, Y), dodgeVal(prevRel, f, Y - 1));
+          if (pg !== null) { prevT = fmtEm(pg); (prevNote[`Dodge ${qLabel(prevRel.quarter)} release`] ||= []).push(name); }
+        }
         let row = null;
         // a figure from another source set for the report (qbr_published.js "…:mkt:fixed") replaces the data series
         const fixed = ((window.HFC_QBR_INPUTS || {})[q] || {})[id + ":fixed"];
@@ -1663,7 +1670,7 @@ sup { font-size: .7em; line-height: 0; }
       if (!done.length || own(`vt:${reg}:foot`)) return;
       const left = [1, 2, 3, 4, 5].filter(r => !done.includes(r) && V[`vt:${reg}:${r}:vert`].text.trim());
       const other = left.map(r => `; ${V[`vt:${reg}:${r}:vert`].text}: ${V[`vt:${reg}:${r}:src`].text || "as last QBR"}`).join("");
-      const tail = ` Market ${T["vt_" + reg].yQ} forecast = ${Y} vs. ${Y - 1}.${label ? ` (x%) = estimate from last QBR (${label}).` : ""}`;
+      const tail = ` Market ${T["vt_" + reg].yQ} forecast = ${Y} vs. ${Y - 1}.${label ? ` (x%) = estimate from last QBR (${label})${Object.entries(prevNote).map(([k, v]) => "; " + v.join(", ") + ": " + k).join("")}.` : ""}`;
       V[`vt:${reg}:foot`] = { id: `vt:${reg}:foot`, kind: "text", text: reg === "emea"
         ? `Sources: Oxford Economics (${monYY(ctx.oe.rel.date)}), construction work done by building type (real terms), 19 Euroconstruct countries${dc !== null && dc < 19 ? ` (data centres: ${dc} countries with data)` : ""}${other}.` + tail
         : `Source: Dodge Construction Network (${monYY(ctx.dodge.exported)}), project value at start by building type (data centres: office category)${other}.` + tail + " Please note all financial numbers here are in USD." };
@@ -1825,7 +1832,7 @@ sup { font-size: .7em; line-height: 0; }
     if (prevPub && prevPub.macro) prevM = prevPub.macro;
     else if (prevOe && prevOe.id !== oe.id) prevM = macroCompute((l, b, k, y) => oeVal(prevOe, l, b, k, y), pickRel(r.dodge, "dodge", prevQ.q), Y);
     macroFill(q, Y, V, chips, T, M, prevM, prevQ, oe ? oe.date : null, dodge ? dodge.exported : null);
-    const vtCalc = vtFill(q, Y, V, T, arrows, { prevQ, dodge,
+    const vtCalc = vtFill(q, Y, V, T, arrows, { prevQ, dodge, dodgeAll: r.dodge,
       oe: oe ? { rel: oe, get: (base, y) => oeGet(MACRO_EU, base, "", y), n: (base, y) => MACRO_EU.filter(l => oeVal(oe, [l], base, "", y) !== null).length } : null });
     Object.assign(T.emea, { y: String(Y), titleTail: " | market environment EMEA", y1: String(Y - 1), y2: String(Y), yS: String(Y).slice(2),
       src: `Source: Oxford Economics, ${relMonth(oe)} release, construction work done (residential + commercial incl. multifamily).`,
@@ -2352,7 +2359,7 @@ sup { font-size: .7em; line-height: 0; }
     const ARROW_NAME = { up: "↑ up", down: "↓ down", flat: "→ flat" };
     const vtRows = [[{ v: `Focus on the key verticals: market ${Y} forecast`, s: XS.title }],
       [{ v: `Growth ${Y} vs. ${Y - 1}. EMEA: Oxford Economics construction work done by building type, sum of the 19 Euroconstruct countries ("OE data" sheet). US: Dodge project value at start by vertical ("Dodge" sheet).`, s: XS.small }],
-      ["Region", "Vertical (slide)", "Source", "Series", String(Y - 1), String(Y), String(Y) + " growth", "Shown on the slide", `Previous QBR (${prev ? qLabel(prev.q) : "—"})`, "Variation (points)", "Trend arrow"].map(H)];
+      ["Region", "Vertical (slide)", "Source", "Series", String(Y - 1), String(Y), String(Y) + " growth", "Shown on the slide", `Previous estimate (last QBR, ${prev ? qLabel(prev.q) : "—"})`, "Variation (points)", "Trend arrow"].map(H)];
     const calcOf = (reg, r) => (data.vtCalc || []).find(c => c.reg === reg && c.r === r);
     ["emea", "us"].forEach(reg => {
       for (let r = 1; r <= 5; r++) {
@@ -2369,6 +2376,8 @@ sup { font-size: .7em; line-height: 0; }
           lv = [Y - 1, Y].map((y, j) => ({ v: j ? c.b : c.a, f: c.keys.map(k => `'Dodge'!${dyc(years.indexOf(y))}${dKeyRow[k]}`).join("+"), s: XS.int }));
         }
         const slide = pptText(data.V[`vt:${reg}:${r}:mkt`]), prevT = pptText(data.V[`vt:${reg}:${r}:mktp`]).replace(/[()]/g, "");
+        const prevRelId = ((window.HFC_QBR_INPUTS || {})[data.q] || {})[`vt:${reg}:${r}:mkt:prev`];
+        if (prevRelId) series += ` · previous estimate: Dodge ${qLabel(prevRelId.replace("dodge-", ""))} release`;
         const pn = numOf(prevT), g = c ? c.g / 100 : "";
         vtRows.push([reg === "emea" ? "EMEA" : "US", name, src, series].concat(lv,
           [c ? { v: g, f: `IFERROR(F${row}/E${row}-1,"")`, s: XS.pctb } : { v: numOf(slide) !== null ? numOf(slide) / 100 : "", s: XS.pctb },
