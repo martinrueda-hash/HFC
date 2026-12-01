@@ -721,8 +721,8 @@ def build_macro_slide():
     xml = re.sub(r"<p:custDataLst>.*?</p:custDataLst>", "", xml, flags=re.S)
     return xml, boxes, chips
 
-VT_COLS = [("vert", "Vertical", 1300000), ("prod", "Product Line", 950000), ("mkt", "Market {{t:yQ}} forecast", 1000000), ("src", "Source", 1300000),
-           ("init", "Initiative", 2850000), ("cust", "Customer", 2250000), ("tgt", "Financial targets {{t:y}}", 1450000)]
+VT_COLS = [("vert", "Vertical", 1300000), ("prod", "Product Line", 950000), ("mkt", "Market {{t:yQ}} forecast", 1100000),
+           ("init", "Initiative", 3350000), ("cust", "Customer", 2800000), ("tgt", "Financial targets {{t:y}}", 1600000)]
 VT_ROWS = 5
 
 def build_vertical_slide(reg, region_name, logos=None):
@@ -755,7 +755,7 @@ def build_vertical_slide(reg, region_name, logos=None):
     # US: short sources, longer initiative lists
     widths = [w for _, _, w in VT_COLS]
     if reg == "us":
-        widths[3], widths[4] = 900000, 3250000
+        widths[3], widths[4] = 3700000, 2450000
     xs = [X0 + sum(widths[:i]) for i in range(len(widths))]
     GREY = '<a:solidFill><a:srgbClr val="F2F2F2"/></a:solidFill>'
     W = lambda side: f'<a:ln{side} w="76200"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln{side}>'
@@ -770,7 +770,8 @@ def build_vertical_slide(reg, region_name, logos=None):
         if "{{" in t:
             boxes.append({"id": f"vt:{reg}:hdr:{k}", **box((xs[ci], Y0, w, HH), [{"algn": "ctr", "runs": [{"t": t, "sz": 11, "b": True, "c": None, "base": False}]}], "ctr", (72000, 36000, 72000, 36000))})
     y = Y0 + HH
-    pics = []
+    pics, arrows, arrow_marks = [], [], []
+    AW, AH = 110000, 175000
     for r in range(1, VT_ROWS + 1):
         cells = ""
         for ci, (k, _, _) in enumerate(VT_COLS):
@@ -781,6 +782,20 @@ def build_vertical_slide(reg, region_name, logos=None):
             if k == "cust" and logos:
                 cells += cell([], GREY)
                 pics.append((r, xs[ci], y, w))
+                continue
+            if k == "mkt":
+                # new forecast, the previous QBR's estimate below in small grey brackets, a trend arrow on the right
+                ppr = '<a:pPr algn="ctr"><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="0"/></a:spcAft><a:buNone/></a:pPr>'
+                pv = f"vt:{reg}:{r}:mktp"
+                cells += (f'<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p>{ppr}<a:r>{rpr(1100, False, DARK)}<a:t>{{{{v:{vid}}}}}</a:t></a:r></a:p>'
+                          f'<a:p>{ppr}<a:r>{rpr(900, False, "747474")}<a:t>{{{{v:{pv}}}}}</a:t></a:r></a:p></a:txBody>'
+                          f'<a:tcPr marL="72000" marR="{AW + 140000}" marT="36000" marB="36000" anchor="ctr">{W("L")}{W("R")}{W("T")}{W("B")}{GREY}</a:tcPr></a:tc>')
+                boxes.append({"id": vid, **box((xs[ci], y, w, RH), [
+                    {"algn": "ctr", "runs": [{"t": "{{v:%s}}" % vid, "sz": 11, "b": False, "c": None, "base": False}]},
+                    {"algn": "ctr", "runs": [{"t": "{{v:%s}}" % pv, "sz": 9, "b": False, "c": "747474", "base": False}]}], "ctr", (72000, 36000, AW + 140000, 36000))})
+                ax, ay = xs[ci] + w - AW - 90000, y + (RH - AH) // 2
+                arrows.append({"row": f"{reg}{r}", "col": "mkt", "x": ax, "y": ay, "w": AW, "h": AH})
+                arrow_marks.append("{{x:arrow:%s%d:mkt}}" % (reg, r))
                 continue
             cells += cell([("{{v:%s}}" % vid, rpr(1100, bold, DARK))], GREY, algn)
             boxes.append({"id": vid, **box((xs[ci], y, w, RH), [{"algn": algn, "runs": [{"t": "{{v:%s}}" % vid, "sz": 11, "b": bold, "c": None, "base": False}]}], "ctr", (72000, 36000, 72000, 36000))})
@@ -800,10 +815,10 @@ def build_vertical_slide(reg, region_name, logos=None):
         pic_xml += (f'<p:pic><p:nvPicPr><p:cNvPr id="{7100 + n}" name="Customer logos {r}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
                     f'<p:blipFill><a:blip r:embed="rIdLogo{r}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
                     f'<p:spPr><a:xfrm><a:off x="{cx + (cw - pw) // 2}" y="{cy + (RH - ph) // 2}"/><a:ext cx="{pw}" cy="{ph}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>')
-    body = title + keep["Text Placeholder 5"] + right + srcph + keep["Slide Number Placeholder 1"] + tbl + pic_xml
+    body = title + keep["Text Placeholder 5"] + right + srcph + keep["Slide Number Placeholder 1"] + tbl + pic_xml + "".join(arrow_marks)
     xml = src[:tree_a] + body + src[tree_b:]
     xml = re.sub(r"<p:custDataLst>.*?</p:custDataLst>", "", xml, flags=re.S)
-    return xml, boxes
+    return xml, boxes, arrows
 
 macro_xml, macro_boxes, macro_chips = build_macro_slide()
 slides_dir = un / "ppt/slides"
@@ -831,7 +846,7 @@ spec["slides"]["macro"] = {"file": f"ppt/slides/{f_macro.name}", "boxes": macro_
 f_vt = {}
 LOGOS = {"us": [Path(__file__).parent / "qbr_assets" / f"us_{i}.png" for i in range(1, VT_ROWS + 1)]}
 for reg, region_name in (("emea", "EMEA"), ("us", "US")):
-    vxml, vboxes = build_vertical_slide(reg, region_name, LOGOS.get(reg))
+    vxml, vboxes, varrows = build_vertical_slide(reg, region_name, LOGOS.get(reg))
     n_new = max(int(re.search(r"\d+", p.stem).group()) for p in slides_dir.glob("slide*.xml")) + 1
     fv = slides_dir / f"slide{n_new}.xml"
     fv.write_text(vxml)
@@ -856,6 +871,8 @@ for reg, region_name in (("emea", "EMEA"), ("us", "US")):
     (un / "ppt/presentation.xml").write_text(pres)
     f_vt[reg] = fv
     spec["slides"]["vt_" + reg] = {"file": f"ppt/slides/{fv.name}", "boxes": vboxes}
+    if varrows:
+        spec["slides"]["vt_" + reg].update(arrows=varrows, arrowXml=arrow_xml.replace('cx="156169" cy="247499"', 'cx="110000" cy="175000"'))
 
 # ---------------------------------------------------------------- EMEA slide title, in the macro slide's style
 x = f_emea.read_text()
